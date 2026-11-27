@@ -23,6 +23,7 @@ class ServiceDialog(CockpitDialog):
     """Keep the reviewed operation, live readings and owner observations together."""
 
     requested = Signal(object, tuple)
+    end_requested = Signal()
 
     def __init__(self, card: ServiceCard, read_only: bool, parent: QWidget) -> None:
         super().__init__(card.title, parent)
@@ -73,12 +74,15 @@ class ServiceDialog(CockpitDialog):
         self.body.addStretch()
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self.close_button = buttons.button(QDialogButtonBox.StandardButton.Close)
+        self.end_button = buttons.addButton("End test", QDialogButtonBox.ButtonRole.ActionRole)
+        self.end_button.setProperty("class", "secondary")
         self.run_button = buttons.addButton("Run", QDialogButtonBox.ButtonRole.AcceptRole)
         self.add_buttons(buttons)
         self.run_button.setAutoDefault(False)
         self.close_button.setDefault(True)
         self.close_button.setFocus()
         buttons.rejected.connect(self.reject)
+        self.end_button.clicked.connect(self._end)
         self.run_button.clicked.connect(self._request)
         self.choice.currentIndexChanged.connect(self._select)
         self._select()
@@ -101,7 +105,9 @@ class ServiceDialog(CockpitDialog):
             self.conditions.addWidget(check)
             self.checks.append(check)
         self.run_button.setText(self.action.label)
-        match_button_widths((self.run_button, self.close_button))
+        self.end_button.setText(self.action.end_label)
+        buttons = (self.run_button, self.close_button)
+        match_button_widths((*buttons, self.end_button) if self.action.end_label else buttons)
         self._controls()
 
     @Slot()
@@ -118,6 +124,9 @@ class ServiceDialog(CockpitDialog):
         )
         if denied and not self.stale:
             self.progress.setText("This session is read-only.")
+        can_end = self.running and bool(self.action.end_label)
+        self.end_button.setVisible(can_end)
+        self.run_button.setVisible(not can_end)
         self.close_button.setEnabled(not self.running)
 
     @Slot()
@@ -126,6 +135,12 @@ class ServiceDialog(CockpitDialog):
             self.requested.emit(
                 self.action, tuple(c.accessibleName() for c in self.checks if c.isChecked())
             )
+
+    @Slot()
+    def _end(self) -> None:
+        self.end_button.setEnabled(False)
+        self.progress.setText("Ending test and checking lamp control…")
+        self.end_requested.emit()
 
     @Slot(int)
     def _observe(self, index: int) -> None:
@@ -137,6 +152,7 @@ class ServiceDialog(CockpitDialog):
     def set_running(self, active: bool) -> None:
         """Lock operation inputs until the held worker releases the vehicle."""
         self.running = active
+        self.end_button.setEnabled(active)
         self.observe("")
         if active:
             self.outcome_label.clear()
@@ -170,6 +186,8 @@ class ServiceDialog(CockpitDialog):
     def reject(self) -> None:
         """Keep the dialog open until its worker has settled."""
         if self.running:
+            if self.action.end_label and self.end_button.isEnabled():
+                self._end()
             return
         super().reject()
 
@@ -194,7 +212,7 @@ class ServiceFunctionsPage(QWidget):
         box.setContentsMargins(24, 24, 24, 24)
         box.setSpacing(16)
         header = PageHeader(
-            "Service Functions", "Read component status and check the wipers and interior mirror."
+            "Service Functions", "Read component status and run supported component tests."
         )
         self.refresh = QPushButton("Check availability")
         self.refresh.setProperty("class", "secondary")
@@ -272,6 +290,7 @@ class ServiceFunctionsPage(QWidget):
             return
         self.dialog = ServiceDialog(card, self._connection.read_only, self)
         self.dialog.requested.connect(self._run)
+        self.dialog.end_requested.connect(self._end)
         self.dialog.finished.connect(self._dismiss)
         self.dialog.open()
 
@@ -282,6 +301,11 @@ class ServiceFunctionsPage(QWidget):
             self.dialog = None
             if self._connection is not None and not self._connection.alive_ok:
                 QTimer.singleShot(0, self.settled.emit)
+
+    @Slot()
+    def _end(self) -> None:
+        if self.worker is not None:
+            self.worker.stop_requested.set()
 
     @Slot(object, tuple)
     def _run(self, action: ServiceAction, confirmed: tuple[str, ...]) -> None:

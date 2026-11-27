@@ -208,6 +208,11 @@ service position and timed darkening of the electrochromic interior rearview mir
 Use the vehicle-specific stalk procedure for the wipers and check ECU blade
 position where available. Verify mirror release after the ECU timer expires.
 
+Offer individual lamp functions where the controller, assigned outputs and
+command sequence match. Keep any override bounded if the link drops. Let the
+owner end the test early and report both the active output and its return to
+normal control. Reverse lamps must be testable while parked.
+
 Show categorized cards for supported functions on the connected vehicle. Each
 modal identifies the component, applicable preconditions, controls and results.
 Recheck the vehicle, ECU software and source contract before acting. Distinguish
@@ -215,8 +220,8 @@ the ECU's report from the owner's physical observation.
 
 ### Future Service Functions
 
-- Start with verified individual lighting controls and a **Walk-around Lights**
-  preset for a parked vehicle. Show which installed lamps each stage checks.
+- Compose **Walk-around Lights** from the verified individual controls.
+  Show which installed lamps each stage checks.
   Keep compatible steady exterior lights on together for a bounded inspection.
   Stage indicators, brake lights, reverse lights and any incompatible outputs
   separately as needed. Reverse-light testing must work while safely parked

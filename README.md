@@ -42,9 +42,12 @@ ECU identities determine support; year/chassis alone do not. Optional read
 failures remain visible without discarding a valid connection. Service status
 requires the explicit **Read service status** action.
 
-Open **Functions** to see the supported readings, windshield wiper service
-position and timed interior mirror darkening. The wiper card shows the stalk
-sequence for your vehicle and reads blade position where supported.
+Open **Functions** for supported lamp tests, component readings, wiper service
+position and interior mirror darkening. On a lamp card, secure the parked vehicle
+and confirm the conditions before switching the lamp on. **Switch off** ends
+a timed lamp test early. The dialog shows the ECU result and lets you record what you see.
+The wiper card shows the stalk sequence for your vehicle and reads blade position
+where supported.
 
 DEMO mode in the gear menu connects a local virtual HSFZ vehicle through the
 normal readers and write workflows. Simulated changes survive reconnects;

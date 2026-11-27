@@ -189,7 +189,7 @@ def build(
         str(data / "engine_measurements.json"),
         str(data / "service_conditions.json"),
     )
-    for feature in ("observations", "mirror", "wipers"):
+    for feature in ("observations", "mirror", "wipers", "lights"):
         run(
             sys.executable,
             str(ROOT / f"scripts/recover_service_{feature}.py"),

@@ -6,13 +6,14 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
+from threading import Event
 from typing import Any, Protocol
 
 from PySide6.QtCore import Signal
 
 from app.history_files import valid_vin
 from app.history_write import validate_software
-from app.ista_jobs import JobBackend
+from app.ista_jobs import JobBackend, JobRun
 from app.power_readings import reader_profiles
 from app.protocol.contracts import (
     ENET_HEADUNIT_READ_TIMING,
@@ -48,6 +49,7 @@ class ServiceAction:
     label: str
     requirements: tuple[str, ...] = ()
     temporary: bool = False
+    end_label: str = ""
 
     @property
     def confirmations(self) -> tuple[str, ...]:
@@ -106,12 +108,14 @@ class ServiceContext:
         progress: Callable[[str], None],
         previous: ServiceListing | None,
         observe: Callable[[str], None],
+        stop_requested: Event,
     ) -> None:
         self.connection = connection
         self.backend = backend
         self.ecus = ecus
         self.ctx = ctx
         self.observe = observe
+        self.stop_requested = stop_requested
         self.progress = progress
         self.previous = previous
         self.catalog = DiagnosticCatalog()
@@ -199,25 +203,35 @@ class ServiceContext:
         self._targets[key] = result
         return result
 
+    def run_job(self, name: str, address: int, job: str, args: str, request: bytes) -> JobRun:
+        """Grant one exact telegram on the held owner within the remaining operation budget."""
+        return self.backend.run(
+            name,
+            address,
+            job,
+            args,
+            grant=frozenset({request[0]}),
+            expected=frozenset({request}),
+            sequence=(request,),
+            timeout=self.ctx.remaining(),
+            deadline=self.ctx.deadline,
+            cancelled=self.ctx.cancelled,
+        )
+
     def read_fields(
-        self, name: str, address: int, job: str, args: str, request: bytes, size: int
+        self,
+        name: str,
+        address: int,
+        job: str,
+        args: str,
+        request: bytes,
+        size: int | tuple[int, ...],
     ) -> tuple[dict, bytes]:
         """Require one exact read-only transaction and one complete native result set."""
         if len(request) != 3 or request[0] != 0x22:
             raise ValueError("Invalid component read definition")
         try:
-            run = self.backend.run(
-                name,
-                address,
-                job,
-                args,
-                grant=frozenset({request[0]}),
-                expected=frozenset({request}),
-                sequence=(request,),
-                timeout=self.ctx.remaining(),
-                deadline=self.ctx.deadline,
-                cancelled=self.ctx.cancelled,
-            )
+            run = self.run_job(name, address, job, args, request)
         except ProtocolFailure as exc:
             if exc.reconnect:
                 raise ConnectionError("Connection lost during component read") from exc
@@ -230,7 +244,7 @@ class ServiceContext:
             or not run.result
             or len(run.result.sets) != 1
             or run.exchanges != [(request, reply)]
-            or len(reply) != 3 + size
+            or len(reply) - 3 not in ((size,) if isinstance(size, int) else size)
             or reply[:3] != b"\x62" + request[1:]
         ):
             raise ValueError("Component read rejected, malformed or unavailable")
@@ -316,10 +330,11 @@ class ServiceProvider(Protocol):
 
 
 def _providers() -> dict[str, ServiceProvider]:
-    from app import service_mirror, service_observations, service_wipers
+    from app import service_lights, service_mirror, service_observations, service_wipers
 
     return {
         "readings": service_observations,
+        "lighting": service_lights,
         "mirror": service_mirror,
         "wipers": service_wipers,
     }
@@ -346,6 +361,7 @@ class ServiceWorker(CarWorker):
         self.key = key
         self.action = action
         self.confirmed = confirmed
+        self.stop_requested = Event()
 
     def do_work(self) -> ServiceListing | ServiceResult:
         """Hold the owner across verification, native phases, release and readback."""
@@ -371,6 +387,7 @@ class ServiceWorker(CarWorker):
                 publish,
                 self.listing,
                 self.observation_ready.emit,
+                self.stop_requested,
             )
 
             def run(_services: UdsServices, _ctx: OperationContext) -> bytes:
@@ -470,4 +487,6 @@ class ServiceWorker(CarWorker):
             if context.connection.read_only:
                 return ServiceResult("Blocked", ("This session is read-only.",))
             context.check_stationary()
+            if action.end_label and context.stop_requested.is_set():
+                return ServiceResult("Ended", ("Test ended before activation.",))
         return provider.execute(context, current, action)

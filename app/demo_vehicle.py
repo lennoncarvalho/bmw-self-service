@@ -16,6 +16,7 @@ from app.cbs import reset_request
 from app.coding import bootloader_identifier
 from app.coding_authorization import derive_authorization_key
 from app.coding_db import CodingDatabase
+from app.demo_service_lights import DemoLights
 from app.demo_service_mirror import DemoMirror
 from app.history_files import valid_vin
 from app.protocol.contracts import OperationContext
@@ -79,6 +80,7 @@ class DemoVehicle:
             for fault in ecu.get("faults", ()):
                 if len(bytes.fromhex(fault["code"])) != 3 or not 0 <= fault["status"] <= 255:
                     raise ValueError("Invalid DEMO fault record")
+        self._lights = None if self.captured else DemoLights()
         self._mirror = None if self.captured else DemoMirror()
         self._lock = threading.Lock()
         self._peers: list[tuple[socket.socket, threading.Thread]] = []
@@ -147,6 +149,9 @@ class DemoVehicle:
         except (OSError, ValueError, KeyError, struct.error):
             logger.debug("DEMO peer closed", exc_info=True)
         finally:
+            with self._lock:
+                if self._lights is not None:
+                    self._lights.end_session(sessions)
             peer.close()
 
     @staticmethod
@@ -164,6 +169,16 @@ class DemoVehicle:
             return reject
         if self._mirror is not None:
             reply = self._mirror.reply(variant=ecu["name"], request=request, reads=ecu["reads"])
+            if reply is not None:
+                return reply
+        if self._lights is not None:
+            reply = self._lights.reply(
+                address=address,
+                variant=ecu["name"],
+                request=request,
+                sessions=sessions,
+                reads=ecu["reads"],
+            )
             if reply is not None:
                 return reply
         responses = ecu.get("responses", {})
@@ -188,12 +203,16 @@ class DemoVehicle:
                 return bytes.fromhex(captured_reply)
             return reject if self.captured else self._fault_reply(ecu, request)
         if sid == 0x10 and request[1:] in (b"\x01", b"\x03", b"\x41", b"\x42"):
+            if self._lights is not None and request[1] != 3:
+                self._lights.end_session(sessions, address)
             sessions[address] = request[1]
             unlocked.discard(address)
             return b"\x50" + request[1:] + bytes.fromhex("00321388")
         if request == b"\x3e\x00":
             return b"\x7e\x00"
         if request == b"\x11\x01":
+            if self._lights is not None:
+                self._lights.end_session(sessions, address)
             sessions[address] = 1
             unlocked.discard(address)
             return b"\x51\x01"
