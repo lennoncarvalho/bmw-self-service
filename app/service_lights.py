@@ -3,6 +3,7 @@
 import hashlib
 import json
 import time
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -10,6 +11,7 @@ from typing import Any
 from app.protocol.contracts import OperationCancelled, ProtocolFailure, WriteConditionsBlocked
 from app.resources import resource_path
 from app.service_functions import (
+    STAGE_CONFIRMATION_SECONDS,
     ServiceAction,
     ServiceCard,
     ServiceContext,
@@ -197,7 +199,11 @@ class _Lighting:
             seen_on.update(channel for channel, value in current.items() if value)
             if seen_on == set(current):
                 return current
-            if self.context.stop_requested.is_set() or time.monotonic() >= earliest:
+            if self.context.stop_requested.is_set():
+                raise _PhaseFailure(
+                    "Ended", "The test ended before the ECU reported every assigned indicator on."
+                )
+            if time.monotonic() >= earliest:
                 raise _PhaseFailure(
                     "Unverified",
                     "The ECU did not report every assigned indicator on before the test ended.",
@@ -205,7 +211,14 @@ class _Lighting:
             self.wait_until(min(earliest, time.monotonic() + 0.2), can_end=True)
 
     def end_timed(
-        self, key: str, confirmed: bool, earliest: float, latest: float, *, stop_early: bool
+        self,
+        key: str,
+        confirmed: bool,
+        earliest: float,
+        latest: float,
+        *,
+        stop_early: bool,
+        report: Callable[[str], None],
     ) -> None:
         """Stop only our active timer, or observe its ECU-side expiry and verify idle."""
         function = self.spec["functions"][key]
@@ -213,7 +226,13 @@ class _Lighting:
         if confirmed and stop_early and time.monotonic() < earliest:
             statuses = self.read("lighting:functions")
             if _function_states_match(function, statuses, tested=1) and time.monotonic() < earliest:
-                self.control(f"{key}:end", 0x2E)
+                try:
+                    self.control(f"{key}:end", 0x2E)
+                except _PhaseFailure as exc:
+                    if exc.state != "Rejected":
+                        raise
+                    report(f"Early release rejected. {exc} Checking ECU timer expiry.")
+                    self.wait_until(latest, can_end=False)
             elif statuses.get(field) != 0:
                 self.wait_until(latest, can_end=False)
         else:
@@ -262,14 +281,16 @@ def _walk_card(name: str, functions: dict, available: set[str]) -> ServiceCard |
     stages = tuple(key for key in _WALK_ORDER if key in available)
     if len(stages) < 2:
         return None
+    budget = 30.0 + sum(functions[key]["seconds"] + 5 for key in stages)
+    if "reverse" in stages:
+        budget += STAGE_CONFIRMATION_SECONDS
     full = ServiceAction(
         "all",
         "Full walk-around",
-        requirements=(_KEEP_PARKED,) if "reverse" in stages else (),
         temporary=True,
         end_label="End inspection",
         # Standard discovery/queue budget plus each ECU timer and stage readback.
-        operation_seconds=30.0 + sum(functions[key]["seconds"] + 5 for key in stages),
+        operation_seconds=budget,
     )
     actions = (full,) + tuple(
         ServiceAction(
@@ -287,7 +308,12 @@ def _walk_card(name: str, functions: dict, available: set[str]) -> ServiceCard |
         "Lighting",
         name,
         "Run all stages in order or select one stage. Each stage ends with an ECU release check. "
-        "Use End inspection to stop the active stage and skip any remaining stages.",
+        + (
+            "Confirm the vehicle is secured again before the reverse stage. "
+            if "reverse" in stages
+            else ""
+        )
+        + "Use End inspection to stop the active stage and skip any remaining stages.",
         actions,
         tuple(
             f"{functions[key]['label']} · up to {functions[key]['seconds']:g} s" for key in stages
@@ -354,11 +380,15 @@ def discover(context: ServiceContext) -> list[ServiceCard]:
                     continue
                 timed.add(key)
                 actions = (
-                    ServiceAction("on", "Switch on", temporary=True, end_label="Switch off"),
+                    ServiceAction(
+                        "on",
+                        "Switch on",
+                        requirements=(_KEEP_PARKED,) if key == "reverse" else (),
+                        temporary=True,
+                        end_label="Switch off",
+                    ),
                 )
                 description = f"The ECU runs the fitted lamps for up to {seconds:g} seconds. Select Switch off to end the test early."
-                if key == "reverse":
-                    description += " Leave the transmission in Park or neutral and keep the parking brake applied."
             individual.append(
                 ServiceCard(
                     f"lights/{name}/{key}",
@@ -399,15 +429,27 @@ def _execute_walk(lamps: _Lighting, stages: tuple[str, ...], action: str) -> Ser
     for i, key in enumerate(stages):
         if context.stop_requested.is_set():
             return ServiceResult("Ended", (*lines, "Remaining stages skipped."))
-        if i:
-            # The first stage passed this check in ServiceWorker. Recheck before
-            # every later activation, even though the operation holds the owner.
-            try:
-                context.check_stationary()
-            except WriteConditionsBlocked as exc:
-                return ServiceResult("Partial", (*lines, str(exc), "Remaining stages skipped."))
         label = lamps.spec["functions"][key]["label"]
         heading = f"{i + 1} of {len(stages)} · {label}"
+        try:
+            if key == "reverse" and not context.confirm_stage(_KEEP_PARKED):
+                return ServiceResult(
+                    "Ended" if context.stop_requested.is_set() else "Partial",
+                    (*lines, f"{heading} · Skipped", "Reverse lamp conditions were not confirmed."),
+                )
+            # The first stage passed this check in ServiceWorker. Recheck before
+            # every later activation, even though the operation holds the owner.
+            if i or key == "reverse":
+                context.check_stationary()
+        except WriteConditionsBlocked as exc:
+            return ServiceResult(
+                "Partial",
+                (*lines, f"{heading} · Preflight blocked", str(exc), "No later stage started."),
+            )
+        except (OSError, OperationCancelled, ProtocolFailure):
+            return ServiceResult(
+                "Partial", (*lines, f"{heading} · Preflight interrupted", "No later stage started.")
+            )
         context.progress(heading)
         result = _execute_lamp(lamps, key, "on", progress_prefix=heading + "\n")
         lines.extend((f"{heading} · {result.state}", *result.lines))
@@ -456,7 +498,9 @@ def _execute_lamp(
                 "Unavailable", ("Insufficient time to verify the test and release.",)
             )
     except _PhaseFailure as exc:
-        return ServiceResult(exc.state, (str(exc),))
+        return ServiceResult(exc.state, (f"Lamp preflight: {exc}",))
+    except (OSError, OperationCancelled, ProtocolFailure):
+        return ServiceResult("Unavailable", ("Lamp preflight interrupted before activation.",))
 
     expected = int(action == "on")
     state = "Completed"
@@ -512,6 +556,7 @@ def _execute_lamp(
                     earliest,
                     latest,
                     stop_early=context.stop_requested.is_set() or state != "Completed",
+                    report=report,
                 )
             final = _channels(key, f, lamps.read("lighting:outputs"))
             if final != before:

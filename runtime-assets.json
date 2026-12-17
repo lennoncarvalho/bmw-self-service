@@ -53,8 +53,8 @@
       "sha256": "4a9b7346db5782f5e1424d9ffd4cf76b41f5fc762fc384d7a6b2fdf816c178d7"
     },
     "coding_data/service_lights.json": {
-      "bytes": 41767,
-      "sha256": "e913d7f6a6b26d245be2703963071f1d8d1798a8af15c94f8c74d2e8546bd07c"
+      "bytes": 41803,
+      "sha256": "f346364ea178886a617a3591dc10d68b074c7bbde85060b70779dc707a93acc6"
     },
     "coding_data/service_mirror.json": {
       "bytes": 3606,

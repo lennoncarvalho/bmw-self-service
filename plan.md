@@ -216,8 +216,10 @@ normal control. Reverse lamps must be testable while parked.
 **Walk-around Lights** runs the available exterior lamp stages in order or
 individually. On supported BDC vehicles, the position, tail and number-plate
 lamps run together. Headlights, fog lights, indicators, brake lights and reverse
-lights run in their own stages where supported. Test reverse lamps with the
-transmission in Park or neutral. Recheck parked state before each activation.
+lights run in their own stages where supported. Before each reverse lamp test,
+have the owner confirm Park or neutral and the applied parking brake. A full
+walk-around pauses for this confirmation at the reverse stage. Recheck the ECU
+readings for standstill, ignition and power before each activation.
 Ending the inspection or failing a stage stops the sequence. Check release of
 the active outputs and report uncertainty if release cannot be verified.
 Keep optical observations separate from ECU state.

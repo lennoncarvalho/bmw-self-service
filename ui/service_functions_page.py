@@ -24,6 +24,7 @@ class ServiceDialog(CockpitDialog):
 
     requested = Signal(object, tuple)
     end_requested = Signal()
+    stage_confirmed = Signal()
 
     def __init__(self, card: ServiceCard, read_only: bool, parent: QWidget) -> None:
         super().__init__(card.title, parent)
@@ -81,6 +82,8 @@ class ServiceDialog(CockpitDialog):
             self.body.addWidget(self.readings_title)
             self.body.addWidget(self.readings)
         self.body.addStretch()
+        self.stage_notice = StatusLabel()
+        self.add_notice(self.stage_notice)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self.close_button = buttons.button(QDialogButtonBox.StandardButton.Close)
         self.end_button = buttons.addButton("End test", QDialogButtonBox.ButtonRole.ActionRole)
@@ -114,10 +117,7 @@ class ServiceDialog(CockpitDialog):
             check.toggled.connect(self._controls)
             self.conditions.addWidget(check)
             self.checks.append(check)
-        self.run_button.setText("Start inspection" if self.card.staged else self.action.label)
         self.end_button.setText(self.action.end_label)
-        buttons = (self.run_button, self.close_button)
-        match_button_widths((*buttons, self.end_button) if self.action.end_label else buttons)
         if self.card.staged:
             result = self._stage_results.get(self.action.key)
             self.outcome_label.setText("\n".join((result.state, *result.lines)) if result else "")
@@ -128,32 +128,48 @@ class ServiceDialog(CockpitDialog):
     @Slot()
     def _controls(self) -> None:
         denied = self.read_only and self.action.temporary
+        can_confirm = (
+            self.running and bool(self.stage_notice.text()) and not self.stale and not denied
+        )
+        label = "Start inspection" if self.card.staged else self.action.label
+        self.run_button.setText("Confirm and continue" if can_confirm else label)
+        buttons = (self.run_button, self.close_button)
+        match_button_widths((*buttons, self.end_button) if self.action.end_label else buttons)
         self.choice.setEnabled(not self.running and (not self.stale or self.card.staged))
         for check in self.checks:
             check.setEnabled(not self.running and not denied and not self.stale)
         self.run_button.setEnabled(
-            not self.running
-            and not self.stale
-            and not denied
-            and all(c.isChecked() for c in self.checks)
+            can_confirm
+            or (
+                not self.running
+                and not self.stale
+                and not denied
+                and all(c.isChecked() for c in self.checks)
+            )
         )
         if denied and not self.stale:
             self.progress.setText("This session is read-only.")
         can_end = self.running and bool(self.action.end_label)
         self.end_button.setVisible(can_end)
-        self.run_button.setVisible(not can_end)
+        self.run_button.setVisible(not can_end or can_confirm)
         self.close_button.setEnabled(not self.running)
 
     @Slot()
     def _request(self) -> None:
-        if self.run_button.isEnabled():
-            self.requested.emit(
-                self.action, tuple(c.accessibleName() for c in self.checks if c.isChecked())
-            )
+        if not self.run_button.isEnabled():
+            return
+        if self.running and self.stage_notice.text():
+            self.confirm_stage("")
+            self.stage_confirmed.emit()
+            return
+        self.requested.emit(
+            self.action, tuple(c.accessibleName() for c in self.checks if c.isChecked())
+        )
 
     @Slot()
     def _end(self) -> None:
         self.end_button.setEnabled(False)
+        self.confirm_stage("")
         self.progress.setText("Ending test and checking lamp control…")
         self.end_requested.emit()
 
@@ -170,6 +186,7 @@ class ServiceDialog(CockpitDialog):
         """Lock operation inputs until the held worker releases the vehicle."""
         self.running = active
         self.end_button.setEnabled(active)
+        self.stage_notice.clear()
         self.observe("")
         if self.card.staged:
             self.readings_title.setVisible(not active)
@@ -177,8 +194,8 @@ class ServiceDialog(CockpitDialog):
         if active:
             self.outcome_label.clear()
             self.owner_log.clear()
+            self._stage_results.pop(self.action.key, None)
             if self.card.staged:
-                self._stage_results.pop(self.action.key, None)
                 self._stage_notes.pop(self.action.key, None)
                 self.choice.setItemText(self.choice.currentIndex(), self.action.label)
             self.progress.setText("Checking vehicle and component…")
@@ -194,6 +211,14 @@ class ServiceDialog(CockpitDialog):
         """Expose phase readings and the context for an independent owner observation."""
         self.progress.setText(message)
 
+    def confirm_stage(self, message: str) -> None:
+        """Expose the next stage's explicit confirmation in the dialog footer."""
+        active = bool(message) and self.running and self.end_button.isEnabled() and not self.stale
+        self.stage_notice.setText(message if active else "")
+        self._controls()
+        if active:
+            self.run_button.setFocus()
+
     def observe(self, component: str) -> None:
         """Associate the owner’s observation with the active output or inspection stage."""
         self._stage = "" if self.stale else component
@@ -203,8 +228,8 @@ class ServiceDialog(CockpitDialog):
         """Keep the full outcome visible after the operation finishes."""
         self.progress.clear()
         self.outcome_label.setText("\n".join((result.state, *result.lines)))
+        self._stage_results[self.action.key] = result
         if self.card.staged:
-            self._stage_results[self.action.key] = result
             self.choice.setItemText(
                 self.choice.currentIndex(), f"{self.action.label} · {result.state}"
             )
@@ -213,6 +238,7 @@ class ServiceDialog(CockpitDialog):
         """Preserve the guidance and last readings while the owner finishes the procedure."""
         self.stale = True
         self.observe("")
+        self.stage_notice.clear()
         self.progress.setText("Connection lost. Close this dialog to reconnect.")
         self._controls()
 
@@ -324,6 +350,7 @@ class ServiceFunctionsPage(QWidget):
         self.dialog = ServiceDialog(card, self._connection.read_only, self)
         self.dialog.requested.connect(self._run)
         self.dialog.end_requested.connect(self._end)
+        self.dialog.stage_confirmed.connect(self._confirm_stage)
         self.dialog.finished.connect(self._dismiss)
         self.dialog.open()
 
@@ -339,6 +366,11 @@ class ServiceFunctionsPage(QWidget):
     def _end(self) -> None:
         if self.worker is not None:
             self.worker.stop_requested.set()
+
+    @Slot()
+    def _confirm_stage(self) -> None:
+        if self.worker is not None:
+            self.worker.stage_confirmed.set()
 
     @Slot(object, tuple)
     def _run(self, action: ServiceAction, confirmed: tuple[str, ...]) -> None:
@@ -364,6 +396,7 @@ class ServiceFunctionsPage(QWidget):
         self.refresh.setEnabled(False)
         worker.result_ready.connect(self._result)
         worker.progress.connect(self._progress)
+        worker.stage_confirmation_requested.connect(self._stage_confirmation)
         if self.dialog is not None:
             worker.observation_ready.connect(self.dialog.observe)
         worker.error.connect(self._error)
@@ -373,6 +406,11 @@ class ServiceFunctionsPage(QWidget):
     def _progress(self, message: str) -> None:
         if self.sender() is self.worker and self.dialog is not None:
             self.dialog.show_progress(message)
+
+    @Slot(str)
+    def _stage_confirmation(self, message: str) -> None:
+        if self.sender() is self.worker and self.dialog is not None:
+            self.dialog.confirm_stage(message)
 
     @Slot(object)
     def _result(self, result: ServiceListing | ServiceResult) -> None:

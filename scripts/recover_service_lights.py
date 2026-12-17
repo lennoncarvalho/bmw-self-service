@@ -72,13 +72,13 @@ TIMED = {
     "left-turn": (
         "Blinker links",
         "BLINKER_LINKS",
-        "Left turn indicators",
+        "Left front indicator and side repeater",
         ("FRA_V_L", "FRA_Z_L"),
     ),
     "right-turn": (
         "Blinker rechts",
         "BLINKER_RECHTS",
-        "Right turn indicators",
+        "Right front indicator and side repeater",
         ("FRA_V_R", "FRA_Z_R"),
     ),
 }

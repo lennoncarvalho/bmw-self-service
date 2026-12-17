@@ -905,7 +905,7 @@
           "field": "STAT_FUNKTION_BLINKER_LINKS_EIN",
           "flashing": true,
           "kind": "timed lamp",
-          "label": "Left turn indicators",
+          "label": "Left front indicator and side repeater",
           "outputs": [
             "FRA_V_L",
             "FRA_Z_L"
@@ -950,7 +950,7 @@
           "field": "STAT_FUNKTION_BLINKER_RECHTS_EIN",
           "flashing": true,
           "kind": "timed lamp",
-          "label": "Right turn indicators",
+          "label": "Right front indicator and side repeater",
           "outputs": [
             "FRA_V_R",
             "FRA_Z_R"
