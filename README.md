@@ -46,6 +46,8 @@ Open **Functions** for supported lamp tests, component readings, wiper service
 position and interior mirror darkening. On a lamp card, secure the parked vehicle
 and confirm the conditions before switching the lamp on. **Switch off** ends
 a timed lamp test early. The dialog shows the ECU result and lets you record what you see.
+**Walk-around Lights** runs the supported exterior stages in order or lets you
+select one. **End inspection** stops the active stage.
 The wiper card shows the stalk sequence for your vehicle and reads blade position
 where supported.
 

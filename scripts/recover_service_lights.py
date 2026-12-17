@@ -11,6 +11,9 @@ from scripts.recover_ista_texts import query, sha256_file  # noqa: E402
 from scripts.recover_power_readers import _Peer, _run, _table, _write  # noqa: E402
 
 CATALOG = "247682de1535d6e6aeef7d641001a7bc253410f198f130111eb01785213ee28a"
+STANDING_ABL = "ABL_DIT_AT6300_BDC_SKZL.dll"
+STANDING_SHA256 = "6fa4bb74bd3253eae1ab05107695727dc8be0916201197bea15a5422087b9c73"
+STANDING_DOCUMENT = 2000008983193
 # Only these exact fixed functions were reviewed against their variant, phase order,
 # operator instructions, native selector semantics and local per-output assignment reader.
 FIXED = {
@@ -47,6 +50,12 @@ FIXED = {
 # P3 values come from the catalog. Require agreement with the independent native
 # selector dictionary and the result field before combining it with per-output states.
 TIMED = {
+    "standing": (
+        "Standlicht",
+        "STANDLICHT",
+        "Position, tail and number-plate lamps",
+        ("POL_L", "POL_R", "SL_L", "SL_R", "SL_2_L", "SL_2_R", "KZL"),
+    ),
     "low": ("Abblendlicht", "ABBLENDLICHT", "Low-beam headlights", ("AL_L", "AL_R")),
     "high": ("Fernlicht", "FERNLICHT", "High-beam headlights", ("FL_L", "FL_R")),
     "drl": ("Tagfahrlicht", "TAGFAHRLICHT", "Daytime running lights", ("TFL_L", "TFL_R")),
@@ -150,6 +159,45 @@ def coordinates(reader: Path, catalog: Path, variant: str, fixed: int) -> dict:
     return {**rows[0], "phases": list(phases.values())}
 
 
+def standing_source(root: Path, reader: Path, catalog: Path) -> dict:
+    """Bind the combined BDC test to its reviewed procedure and applicability rule."""
+    if sha256_file(root / "Testmodule" / STANDING_ABL) != STANDING_SHA256:
+        raise ValueError("Reviewed position, tail and number-plate test changed")
+    rows = query(
+        reader,
+        catalog,
+        f"""SELECT i.ID AS document_id,hex(r.RULE) AS predicate
+              FROM XEP_INFOOBJECTS i JOIN XEP_RULES r ON r.ID=i.ID
+              JOIN XEP_ECUREPS e ON e.ID=65039147659 AND e.STEUERGERAETEKUERZEL='BDC'
+              JOIN XEP_CHARACTERISTICS c ON c.ID=53086475 AND c.PARENTID=53078923
+             WHERE i.ID={STANDING_DOCUMENT} AND i.IDENTIFIER='ABL-DIT-AT6300_BDC_SKZL'
+               AND c.NAME='BMW PKW' AND i.VALIDFROM='0001-01-01 00:00:00'
+               AND i.VALIDTO=i.VALIDFROM
+               AND NOT EXISTS(SELECT 1 FROM XEP_RULES_INCLUDE inc WHERE inc.ID=i.ID)
+        """,
+    )
+    (row,) = rows
+    # BMW passenger car and installed BDC. Method 0x0600000F runs selector 1
+    # for 300 ticks. Methods 0x06000010–16 inspect individual lamps using the
+    # same group selector for 1000 ticks (configuration literal 0x70008641).
+    if row["predicate"] != "0102000000118BEB2903000000000B092A0300000000128BA2A2240F000000":
+        raise ValueError("Combined lamp test applicability changed")
+    return {
+        **row,
+        "sha256": STANDING_SHA256,
+        "method": "0x06000010",
+        "configuration": "0x70008641",
+        "phases": [
+            {
+                "phase": "Main",
+                "rank": 1,
+                "job": "STEUERN",
+                "params": ["ARG", "LEUCHTEN_FUNKTION", "1", "1000"],
+            }
+        ],
+    }
+
+
 def compile_variant(root: Path, reader: Path, catalog: Path, name: str) -> dict:
     """Cross-check every encoded command, release, fitment sentinel and status field offline."""
     path = root / "Ecu" / (name.lower() + ".prg")
@@ -158,6 +206,8 @@ def compile_variant(root: Path, reader: Path, catalog: Path, name: str) -> dict:
         raise ValueError(f"Reviewed lighting artifact changed: {name}")
     sources = {k: coordinates(reader, catalog, name, f) for k, f in FIXED[name].items()}
     (address,) = {source["address"] for source in sources.values()}
+    if name == "BDC":
+        sources["standing"] = standing_source(root, reader, catalog)
     peer = _Peer(address)
     engine = JobEngine(peer)
     jobs: dict[str, dict] = {}
@@ -281,13 +331,15 @@ def compile_variant(root: Path, reader: Path, catalog: Path, name: str) -> dict:
                 "source": key,
                 "flashing": key in ("hazards", "left-turn", "right-turn"),
             }
+            if key == "standing":
+                functions[key]["bmw_passenger"] = True
         signal_fields = {
             "STAT_FUNKTION_WARNBLINKEN_EIN",
             "STAT_FUNKTION_BLINKER_LINKS_EIN",
             "STAT_FUNKTION_BLINKER_RECHTS_EIN",
         }
         native_fields = {row["RESULTNAME"]: i for i, row in enumerate(fields)}
-        for f in functions.values():
+        for key, f in functions.items():
             if f["kind"] != "timed lamp":
                 continue
             conflicts = {
@@ -298,6 +350,14 @@ def compile_variant(root: Path, reader: Path, catalog: Path, name: str) -> dict:
             }
             if f["flashing"]:
                 conflicts.update(signal_fields)
+            if key == "standing":
+                conflicts.update(
+                    (
+                        "STAT_FUNKTION_STANDLICHT_ES_EIN",
+                        "STAT_FUNKTION_PARKLICHT_LINKS_EIN",
+                        "STAT_FUNKTION_PARKLICHT_RECHTS_EIN",
+                    )
+                )
             conflicts.discard(f["field"])
             f["conflict_fields"] = sorted(conflicts)
             for field in f["conflict_fields"]:

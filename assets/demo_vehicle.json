@@ -90,7 +90,7 @@
         "D363": "00",
         "D330": "01",
         "D32F": "00",
-        "4500": "ff00000000ffff0000ffff00000000ffffffffff000000000000ffff00000000000000ffffffffffffff00ffffffffffffffffffffffffffffffffffffffffffffff",
+        "4500": "ff00000000ffff0000000000000000ffffffffff000000000000ffff00000000000000ffffffffffffff00ffffffffffffffffffffffffffffffffffffffffffffff",
         "D542": "0000000000000000000000000000000000000000"
       },
       "blocks": {

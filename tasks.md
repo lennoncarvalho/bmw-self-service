@@ -36,15 +36,15 @@ mirror dimming and actual wiper positions with vehicle observations.
 
 - [ ] During intended use on a supported parked vehicle, compare individual
   lamp illumination and release against the reported output states.
+- [ ] Physically validate Walk-around Lights on a supported parked vehicle.
+  Compare the grouped lamps and separate stages with the ECU readings.
+  Confirm early release and that the walk-around ends when a stage fails.
 
 ### Future functions
 
 - [ ] Implement speaker tones through the existing owner and DEMO.
   Check incompatible equipment, rejected
   commands, timeouts, disconnects, stop/release and post-state.
-- [ ] Compose the walk-around from verified lamp outputs. Check safe concurrent
-  groups, access to each phase, duration, early exit and release when a stage
-  fails partway. Require confirmed fitment and control return before live use.
 - [ ] Add display link and RGB patterns, HVAC blower/flap controls, washer pumps,
   door and tailgate contacts, parking distances and horn. Admit exterior mirror, seat, window and
   powered tailgate movement only with verified bounds on lost communication.

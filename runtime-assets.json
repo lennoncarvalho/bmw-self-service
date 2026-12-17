@@ -2,7 +2,7 @@
   "files": {
     "assets/demo_vehicle.json": {
       "bytes": 22531,
-      "sha256": "e6291277afa340fb0d52889766abb2ab2c9850645c2d2605ce527756bbad557b"
+      "sha256": "7916d65d2888347edffb9de644d8f16f8af083c9cdda0a588a521b1e14a3f032"
     },
     "coding_data/cbs_definitions.json": {
       "bytes": 66003,
@@ -53,8 +53,8 @@
       "sha256": "4a9b7346db5782f5e1424d9ffd4cf76b41f5fc762fc384d7a6b2fdf816c178d7"
     },
     "coding_data/service_lights.json": {
-      "bytes": 40054,
-      "sha256": "db5417679c5e87117cf2b7013d133fde657f406182235c4a98b2d062ed39136b"
+      "bytes": 41767,
+      "sha256": "e913d7f6a6b26d245be2703963071f1d8d1798a8af15c94f8c74d2e8546bd07c"
     },
     "coding_data/service_mirror.json": {
       "bytes": 3606,

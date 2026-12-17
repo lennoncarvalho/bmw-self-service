@@ -165,6 +165,14 @@ generated definitions and checks the current vehicle and ECU identity.
   A missing channel or fault/unassigned value prevents its test. BDC_G11
   indicator functions 20000162505332 and 20000162505331 cover the front indicators
   and side repeaters.
+  Walk-around Lights reuses these timed functions and the bounded BDC group from
+  `ABL_DIT_AT6300_BDC_SKZL` (catalog 2000008983193). Method 0x0600000F
+  checks the combined position, tail and number-plate lamps with selector 1.
+  Methods 0x06000010–0x06000016 use the same selector for ten seconds
+  (configuration literal 0x70008641). The app requires the BMW passenger-car
+  and exact BDC rule plus 4500 readback for both front positions, all four
+  tail outputs and the number plate. Separate steady functions use separate
+  stages until concurrency is established for their exact variant.
   Direct `STEUERN_LEUCHTENAUSGANG_DIGITAL` (4501) supports on, off and return
   to ECU control, but the recovered contract gives no ECU-local expiry. Only
   bundled DEMO models those overrides. FLE_L/R's `LEUCHTEN_FUNKTION_LED`

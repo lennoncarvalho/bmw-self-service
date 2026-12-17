@@ -1,4 +1,4 @@
-"""Bounded individual lamp tests on assigned outputs of the identified lighting ECU."""
+"""Bounded lamp tests on assigned outputs of the identified lighting ECU."""
 
 import hashlib
 import json
@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from app.protocol.contracts import OperationCancelled, ProtocolFailure
+from app.protocol.contracts import OperationCancelled, ProtocolFailure, WriteConditionsBlocked
 from app.resources import resource_path
 from app.service_functions import (
     ServiceAction,
@@ -16,8 +16,24 @@ from app.service_functions import (
     ServiceResult,
     rejected_before_execution,
 )
+from app.vehicle_metadata import describe_model
 
 _ASSET = "coding_data/service_lights.json"
+_WALK_ORDER = (
+    "standing",
+    "low",
+    "drl",
+    "front-fog",
+    "rear-fog",
+    "high",
+    "hazards",
+    "left-turn",
+    "right-turn",
+    "brake",
+    "reverse",
+)
+_WALK_PREFIX = "walk:"
+_KEEP_PARKED = "The transmission is in Park or neutral and the parking brake is applied."
 
 
 @lru_cache(maxsize=2)
@@ -173,7 +189,9 @@ class _Lighting:
             if not function.get("flashing", False):
                 if any(value != expected for value in current.values()):
                     raise _PhaseFailure(
-                        "Uncertain", "ECU did not report the requested output state."
+                        "Uncertain",
+                        "ECU did not report the requested output state. "
+                        f"Reported outputs: {_reported(current)}.",
                     )
                 return current
             seen_on.update(channel for channel, value in current.items() if value)
@@ -186,11 +204,13 @@ class _Lighting:
                 )
             self.wait_until(min(earliest, time.monotonic() + 0.2), can_end=True)
 
-    def end_timed(self, key: str, confirmed: bool, earliest: float, latest: float) -> None:
+    def end_timed(
+        self, key: str, confirmed: bool, earliest: float, latest: float, *, stop_early: bool
+    ) -> None:
         """Stop only our active timer, or observe its ECU-side expiry and verify idle."""
         function = self.spec["functions"][key]
         field = function["field"]
-        if confirmed and self.context.stop_requested.is_set() and time.monotonic() < earliest:
+        if confirmed and stop_early and time.monotonic() < earliest:
             statuses = self.read("lighting:functions")
             if _function_states_match(function, statuses, tested=1) and time.monotonic() < earliest:
                 self.control(f"{key}:end", 0x2E)
@@ -228,6 +248,56 @@ def _function_states_match(f: dict, functions: dict, *, tested: int) -> bool:
     )
 
 
+def _applicable(context: ServiceContext, function: dict) -> bool:
+    if not function.get("bmw_passenger"):
+        return True
+    try:
+        order = context.order
+        return bool(describe_model(order.get("type_code", ""), order.get("model_range", "")))
+    except (OSError, ValueError):
+        return False
+
+
+def _walk_card(name: str, functions: dict, available: set[str]) -> ServiceCard | None:
+    stages = tuple(key for key in _WALK_ORDER if key in available)
+    if len(stages) < 2:
+        return None
+    full = ServiceAction(
+        "all",
+        "Full walk-around",
+        requirements=(_KEEP_PARKED,) if "reverse" in stages else (),
+        temporary=True,
+        end_label="End inspection",
+        # Standard discovery/queue budget plus each ECU timer and stage readback.
+        operation_seconds=30.0 + sum(functions[key]["seconds"] + 5 for key in stages),
+    )
+    actions = (full,) + tuple(
+        ServiceAction(
+            key,
+            functions[key]["label"],
+            requirements=(_KEEP_PARKED,) if key == "reverse" else (),
+            temporary=True,
+            end_label="End inspection",
+        )
+        for key in stages
+    )
+    return ServiceCard(
+        f"lights/{name}/{_WALK_PREFIX}{'.'.join(stages)}",
+        "Walk-around Lights",
+        "Lighting",
+        name,
+        "Run all stages in order or select one stage. Each stage ends with an ECU release check. "
+        "Use End inspection to stop the active stage and skip any remaining stages.",
+        actions,
+        tuple(
+            f"{functions[key]['label']} · up to {functions[key]['seconds']:g} s" for key in stages
+        ),
+        "Visual lamp check",
+        "Available stages",
+        staged=True,
+    )
+
+
 def discover(context: ServiceContext) -> list[ServiceCard]:
     """Offer only source-selected lamps with independently reported assigned channels."""
     cards: list[ServiceCard] = []
@@ -262,9 +332,11 @@ def discover(context: ServiceContext) -> list[ServiceCard]:
         except _PhaseFailure:
             functions = {}
             context.listing.notices.append(f"{name} could not report timed lamp function states.")
+        timed: set[str] = set()
+        individual: list[ServiceCard] = []
         for key, f in spec["functions"].items():
             states = _channels(key, f, outputs)
-            if not states:
+            if not states or not _applicable(context, f):
                 continue
             digital = f["kind"] == "digital"
             seconds = f["seconds"]
@@ -280,13 +352,14 @@ def discover(context: ServiceContext) -> list[ServiceCard]:
             else:
                 if any(states.values()) or not _function_states_match(f, functions, tested=0):
                     continue
+                timed.add(key)
                 actions = (
                     ServiceAction("on", "Switch on", temporary=True, end_label="Switch off"),
                 )
                 description = f"The ECU runs the fitted lamps for up to {seconds:g} seconds. Select Switch off to end the test early."
                 if key == "reverse":
                     description += " Leave the transmission in Park or neutral and keep the parking brake applied."
-            cards.append(
+            individual.append(
                 ServiceCard(
                     f"lights/{name}/{key}",
                     f["label"],
@@ -298,6 +371,9 @@ def discover(context: ServiceContext) -> list[ServiceCard]:
                     "Visual lamp check",
                 )
             )
+        if walk := _walk_card(name, spec["functions"], timed):
+            cards.append(walk)
+        cards.extend(individual)
     return cards
 
 
@@ -305,6 +381,48 @@ def execute(context: ServiceContext, card: ServiceCard, action: ServiceAction) -
     """Apply one reviewed lamp test, verify channel state and confirm return to ECU control."""
     _, name, key = card.key.split("/")
     spec = light_profiles()[name]
+    lamps = _Lighting(context, name, spec)
+    if key.startswith(_WALK_PREFIX):
+        stages = tuple(key.removeprefix(_WALK_PREFIX).split("."))
+        return _execute_walk(lamps, stages, action.key)
+    return _execute_lamp(lamps, key, action.key)
+
+
+def _execute_walk(lamps: _Lighting, stages: tuple[str, ...], action: str) -> ServiceResult:
+    context = lamps.context
+    if action != "all":
+        if action not in stages:
+            return ServiceResult("Blocked", ("This stage is no longer available.",))
+        return _execute_lamp(lamps, action, "on")
+
+    lines: list[str] = []
+    for i, key in enumerate(stages):
+        if context.stop_requested.is_set():
+            return ServiceResult("Ended", (*lines, "Remaining stages skipped."))
+        if i:
+            # The first stage passed this check in ServiceWorker. Recheck before
+            # every later activation, even though the operation holds the owner.
+            try:
+                context.check_stationary()
+            except WriteConditionsBlocked as exc:
+                return ServiceResult("Partial", (*lines, str(exc), "Remaining stages skipped."))
+        label = lamps.spec["functions"][key]["label"]
+        heading = f"{i + 1} of {len(stages)} · {label}"
+        context.progress(heading)
+        result = _execute_lamp(lamps, key, "on", progress_prefix=heading + "\n")
+        lines.extend((f"{heading} · {result.state}", *result.lines))
+        if result.state != "Completed":
+            state = "Partial" if i and result.state not in ("Uncertain", "Ended") else result.state
+            if i + 1 < len(stages):
+                lines.append("Remaining stages skipped.")
+            return ServiceResult(state, tuple(lines), result.post_observation)
+    return ServiceResult("Completed", tuple(lines), "Full walk-around (after release)")
+
+
+def _execute_lamp(
+    lamps: _Lighting, key: str, action: str, *, progress_prefix: str = ""
+) -> ServiceResult:
+    context, name, spec = lamps.context, lamps.name, lamps.spec
     f = spec["functions"][key]
     digital = f["kind"] == "digital"
     if (
@@ -312,15 +430,15 @@ def execute(context: ServiceContext, card: ServiceCard, action: ServiceAction) -
         or digital
         and not context.synthetic_outputs
         or _quarantined(context, name)
-        or action.key not in (("on", "off") if digital else ("on",))
+        or action not in (("on", "off") if digital else ("on",))
+        or not _applicable(context, f)
     ):
         return ServiceResult("Blocked", ("This lighting test is unavailable for the session.",))
-    lamps = _Lighting(context, name, spec)
     lines: list[str] = []
 
     def report(message: str) -> None:
         lines.append(message)
-        context.progress(message)
+        context.progress(progress_prefix + message)
 
     try:
         before = _channels(key, f, lamps.read("lighting:outputs"))
@@ -340,7 +458,7 @@ def execute(context: ServiceContext, card: ServiceCard, action: ServiceAction) -
     except _PhaseFailure as exc:
         return ServiceResult(exc.state, (str(exc),))
 
-    expected = int(action.key == "on")
+    expected = int(action == "on")
     state = "Completed"
     preset = attempted = confirmed = False
     earliest = latest = 0.0
@@ -388,7 +506,13 @@ def execute(context: ServiceContext, card: ServiceCard, action: ServiceAction) -
             if digital:
                 lamps.control(f"{key}:64", 0x2F)
             else:
-                lamps.end_timed(key, confirmed, earliest, latest)
+                lamps.end_timed(
+                    key,
+                    confirmed,
+                    earliest,
+                    latest,
+                    stop_early=context.stop_requested.is_set() or state != "Completed",
+                )
             final = _channels(key, f, lamps.read("lighting:outputs"))
             if final != before:
                 raise _PhaseFailure(
@@ -415,4 +539,7 @@ def execute(context: ServiceContext, card: ServiceCard, action: ServiceAction) -
         state = "Uncertain"
     if state == "Completed" and context.stop_requested.is_set():
         state = "Ended"
-    return ServiceResult(state, tuple(lines))
+    observed = (
+        f"{f['label']} (after release)" if confirmed and state in ("Completed", "Ended") else ""
+    )
+    return ServiceResult(state, tuple(lines), observed)

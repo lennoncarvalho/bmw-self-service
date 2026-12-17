@@ -31,15 +31,21 @@ class ServiceDialog(CockpitDialog):
         self.read_only = read_only
         self.running = False
         self.stale = False
+        self._stage_results: dict[str, ServiceResult] = {}
+        self._stage_notes: dict[str, str] = {}
         self.body.addWidget(caption(card.component, "identity"))
         self.body.addWidget(caption(card.description))
-        if card.readings:
-            self.body.addWidget(caption(card.readings_label, "featureTitle"))
-            self.body.addWidget(caption("\n".join(card.readings)))
+        self.readings_title = caption(card.readings_label, "featureTitle")
+        self.readings = caption("\n".join(card.readings))
+        if not card.staged:
+            self.body.addWidget(self.readings_title)
+            self.body.addWidget(self.readings)
+            self.readings_title.setVisible(bool(card.readings))
+            self.readings.setVisible(bool(card.readings))
         self.choice = SelectInput(options=((a.label, a.key) for a in card.actions))
-        self.choice.setAccessibleName("Service action")
+        self.choice.setAccessibleName("Inspection" if card.staged else "Service action")
         if len(card.actions) > 1:
-            action_label = caption("Action", "featureTitle")
+            action_label = caption("Inspection" if card.staged else "Action", "featureTitle")
             action_label.setBuddy(self.choice)
             self.body.addWidget(action_label)
         self.choice.setVisible(len(card.actions) > 1)
@@ -71,6 +77,9 @@ class ServiceDialog(CockpitDialog):
         else:
             self.owner.hide()
             self.owner_log.hide()
+        if card.staged:
+            self.body.addWidget(self.readings_title)
+            self.body.addWidget(self.readings)
         self.body.addStretch()
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self.close_button = buttons.button(QDialogButtonBox.StandardButton.Close)
@@ -78,6 +87,7 @@ class ServiceDialog(CockpitDialog):
         self.end_button.setProperty("class", "secondary")
         self.run_button = buttons.addButton("Run", QDialogButtonBox.ButtonRole.AcceptRole)
         self.add_buttons(buttons)
+        self.end_button.setAutoDefault(False)
         self.run_button.setAutoDefault(False)
         self.close_button.setDefault(True)
         self.close_button.setFocus()
@@ -104,16 +114,21 @@ class ServiceDialog(CockpitDialog):
             check.toggled.connect(self._controls)
             self.conditions.addWidget(check)
             self.checks.append(check)
-        self.run_button.setText(self.action.label)
+        self.run_button.setText("Start inspection" if self.card.staged else self.action.label)
         self.end_button.setText(self.action.end_label)
         buttons = (self.run_button, self.close_button)
         match_button_widths((*buttons, self.end_button) if self.action.end_label else buttons)
+        if self.card.staged:
+            result = self._stage_results.get(self.action.key)
+            self.outcome_label.setText("\n".join((result.state, *result.lines)) if result else "")
+            self.owner_log.setText(self._stage_notes.get(self.action.key, ""))
+            self.observe(result.post_observation if result else "")
         self._controls()
 
     @Slot()
     def _controls(self) -> None:
         denied = self.read_only and self.action.temporary
-        self.choice.setEnabled(not self.running and not self.stale)
+        self.choice.setEnabled(not self.running and (not self.stale or self.card.staged))
         for check in self.checks:
             check.setEnabled(not self.running and not denied and not self.stale)
         self.run_button.setEnabled(
@@ -147,6 +162,8 @@ class ServiceDialog(CockpitDialog):
         if index and self._stage:
             observation = f"{self._stage} — {self.owner.currentText()}"
             self.owner_log.setText("\n".join(filter(None, (self.owner_log.text(), observation))))
+            if self.card.staged:
+                self._stage_notes[self.action.key] = self.owner_log.text()
         self.owner.setCurrentIndex(0)
 
     def set_running(self, active: bool) -> None:
@@ -154,13 +171,23 @@ class ServiceDialog(CockpitDialog):
         self.running = active
         self.end_button.setEnabled(active)
         self.observe("")
+        if self.card.staged:
+            self.readings_title.setVisible(not active)
+            self.readings.setVisible(not active)
         if active:
             self.outcome_label.clear()
             self.owner_log.clear()
+            if self.card.staged:
+                self._stage_results.pop(self.action.key, None)
+                self._stage_notes.pop(self.action.key, None)
+                self.choice.setItemText(self.choice.currentIndex(), self.action.label)
             self.progress.setText("Checking vehicle and component…")
         else:
             for check in self.checks:
                 check.setChecked(False)
+            result = self._stage_results.get(self.action.key)
+            if result:
+                self.observe(result.post_observation)
         self._controls()
 
     def show_progress(self, message: str) -> None:
@@ -169,17 +196,23 @@ class ServiceDialog(CockpitDialog):
 
     def observe(self, component: str) -> None:
         """Associate the owner’s observation with the active output or inspection stage."""
-        self._stage = component
-        self.owner.setEnabled(bool(component))
+        self._stage = "" if self.stale else component
+        self.owner.setEnabled(bool(self._stage))
 
     def show_result(self, result: ServiceResult) -> None:
         """Keep the full outcome visible after the operation finishes."""
         self.progress.clear()
         self.outcome_label.setText("\n".join((result.state, *result.lines)))
+        if self.card.staged:
+            self._stage_results[self.action.key] = result
+            self.choice.setItemText(
+                self.choice.currentIndex(), f"{self.action.label} · {result.state}"
+            )
 
     def connection_lost(self) -> None:
         """Preserve the guidance and last readings while the owner finishes the procedure."""
         self.stale = True
+        self.observe("")
         self.progress.setText("Connection lost. Close this dialog to reconnect.")
         self._controls()
 

@@ -50,6 +50,7 @@ class ServiceAction:
     requirements: tuple[str, ...] = ()
     temporary: bool = False
     end_label: str = ""
+    operation_seconds: float = 30.0
 
     @property
     def confirmations(self) -> tuple[str, ...]:
@@ -75,6 +76,7 @@ class ServiceCard:
     readings: tuple[str, ...] = ()
     observation: str = ""
     readings_label: str = "At the last availability check"
+    staged: bool = False
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,7 @@ class ServiceResult:
 
     state: str
     lines: tuple[str, ...]
+    post_observation: str = ""
 
 
 @dataclass
@@ -366,7 +369,16 @@ class ServiceWorker(CarWorker):
     def do_work(self) -> ServiceListing | ServiceResult:
         """Hold the owner across verification, native phases, release and readback."""
         conn = self.connection
-        operation = conn.context(30.0)
+        budget = 30.0
+        if self.listing is not None:
+            entry = self.listing.cards.get(self.key)
+            action = (
+                next((a for a in entry[1].actions if a.key == self.action), None) if entry else None
+            )
+            if action is None:
+                return ServiceResult("Blocked", ("Check availability and select an action.",))
+            budget = action.operation_seconds
+        operation = conn.context(budget)
         backend = JobBackend(conn)
         result: ServiceListing | ServiceResult | None = None
         observations: list[str] = []

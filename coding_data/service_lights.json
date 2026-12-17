@@ -169,6 +169,30 @@
           "seconds": 10,
           "selector": 15,
           "source": "reverse"
+        },
+        "standing": {
+          "bmw_passenger": true,
+          "conflict_fields": [
+            "STAT_FUNKTION_PARKLICHT_LINKS_EIN",
+            "STAT_FUNKTION_PARKLICHT_RECHTS_EIN",
+            "STAT_FUNKTION_STANDLICHT_ES_EIN"
+          ],
+          "field": "STAT_FUNKTION_STANDLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Position, tail and number-plate lamps",
+          "outputs": [
+            "POL_L",
+            "POL_R",
+            "SL_L",
+            "SL_R",
+            "SL_2_L",
+            "SL_2_R",
+            "KZL"
+          ],
+          "seconds": 10,
+          "selector": 1,
+          "source": "standing"
         }
       },
       "jobs": {
@@ -403,6 +427,18 @@
           "job": "STEUERN",
           "reply": "6ed542",
           "request": "2ed542000f03e8"
+        },
+        "standing:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;1;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200010000"
+        },
+        "standing:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;1;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000103e8"
         }
       },
       "output_positions": {
@@ -422,6 +458,8 @@
         "NSL_R": 29,
         "NSW_L": 11,
         "NSW_R": 12,
+        "POL_L": 9,
+        "POL_R": 10,
         "RFS_L": 30,
         "RFS_R": 31,
         "SL_2_L": 22,
@@ -696,6 +734,26 @@
           ],
           "structure_id": 2000003539482,
           "variant_id": 61322399499
+        },
+        "standing": {
+          "configuration": "0x70008641",
+          "document_id": 2000008983193,
+          "method": "0x06000010",
+          "phases": [
+            {
+              "job": "STEUERN",
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "1",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "predicate": "0102000000118BEB2903000000000B092A0300000000128BA2A2240F000000",
+          "sha256": "6fa4bb74bd3253eae1ab05107695727dc8be0916201197bea15a5422087b9c73"
         },
         "tail": {
           "activation": 0,

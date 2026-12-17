@@ -213,6 +213,15 @@ command sequence match. Keep any override bounded if the link drops. Let the
 owner end the test early and report both the active output and its return to
 normal control. Reverse lamps must be testable while parked.
 
+**Walk-around Lights** runs the available exterior lamp stages in order or
+individually. On supported BDC vehicles, the position, tail and number-plate
+lamps run together. Headlights, fog lights, indicators, brake lights and reverse
+lights run in their own stages where supported. Test reverse lamps with the
+transmission in Park or neutral. Recheck parked state before each activation.
+Ending the inspection or failing a stage stops the sequence. Check release of
+the active outputs and report uncertainty if release cannot be verified.
+Keep optical observations separate from ECU state.
+
 Show categorized cards for supported functions on the connected vehicle. Each
 modal identifies the component, applicable preconditions, controls and results.
 Recheck the vehicle, ECU software and source contract before acting. Distinguish
@@ -220,14 +229,6 @@ the ECU's report from the owner's physical observation.
 
 ### Future Service Functions
 
-- Compose **Walk-around Lights** from the verified individual controls.
-  Show which installed lamps each stage checks.
-  Keep compatible steady exterior lights on together for a bounded inspection.
-  Stage indicators, brake lights, reverse lights and any incompatible outputs
-  separately as needed. Reverse-light testing must work while safely parked
-  without selecting reverse. Provide an explicit end-test control and return each
-  affected output to ECU control on completion. Keep cabin-light tests separate.
-  Report ECU output state separately from the owner's visual check.
 - Add a bounded speaker-tone test for verified audio configurations.
 - Add exterior-mirror fold or directional movement
   when entry, stop/release and post-state checks are established.
