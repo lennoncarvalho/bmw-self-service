@@ -208,6 +208,22 @@ service position and timed darkening of the electrochromic interior rearview mir
 Use the vehicle-specific stalk procedure for the wipers and check ECU blade
 position where available. Verify mirror release after the ECU timer expires.
 
+Offer individual lamp functions where the controller, assigned outputs and
+command sequence match. Keep any override bounded if the link drops. Let the
+owner end the test early and report both the active output and its return to
+normal control. Reverse lamps must be testable while parked.
+
+**Walk-around Lights** runs the available exterior lamp stages in order or
+individually. On supported BDC vehicles, the position, tail and number-plate
+lamps run together. Headlights, fog lights, indicators, brake lights and reverse
+lights run in their own stages where supported. Before each reverse lamp test,
+have the owner confirm Park or neutral and the applied parking brake. A full
+walk-around pauses for this confirmation at the reverse stage. Recheck the ECU
+readings for standstill, ignition and power before each activation.
+Ending the inspection or failing a stage stops the sequence. Check release of
+the active outputs and report uncertainty if release cannot be verified.
+Keep optical observations separate from ECU state.
+
 Show categorized cards for supported functions on the connected vehicle. Each
 modal identifies the component, applicable preconditions, controls and results.
 Recheck the vehicle, ECU software and source contract before acting. Distinguish
@@ -215,14 +231,6 @@ the ECU's report from the owner's physical observation.
 
 ### Future Service Functions
 
-- Start with verified individual lighting controls and a **Walk-around Lights**
-  preset for a parked vehicle. Show which installed lamps each stage checks.
-  Keep compatible steady exterior lights on together for a bounded inspection.
-  Stage indicators, brake lights, reverse lights and any incompatible outputs
-  separately as needed. Reverse-light testing must work while safely parked
-  without selecting reverse. Provide an explicit end-test control and return each
-  affected output to ECU control on completion. Keep cabin-light tests separate.
-  Report ECU output state separately from the owner's visual check.
 - Add a bounded speaker-tone test for verified audio configurations.
 - Add exterior-mirror fold or directional movement
   when entry, stop/release and post-state checks are established.

@@ -115,6 +115,7 @@ def build(asset_root: Path = ROOT) -> dict:
         bytes((3, 128, 0, 1, 2, 100, 255, 11, 28, 24, 0, 0)).hex(),
         bytes((17, 11, 54, 1, 3, 47, 50, 9, 28, 48, 0, 0)).hex(),
     ]
+    from app.demo_service_lights import demo_lamp_readings
     from app.service_wipers import demo_reads as wiper_reads
     from scripts.recover_service_observations import demo_reads
 
@@ -122,6 +123,7 @@ def build(asset_root: Path = ROOT) -> dict:
         ecu["reads"].update(demo_reads(ecu["name"]))
         ecu["reads"].update(wiper_reads(ecu["name"]))
     ecus["40"]["reads"].update({"D330": "01", "D32F": "00"})
+    ecus["40"]["reads"].update(demo_lamp_readings(asset_root))
     return {"schema": 1, "vin": vin, "ecus": ecus}
 
 

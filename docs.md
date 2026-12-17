@@ -145,7 +145,7 @@ Resolve the named job and its argument/result tables against the exact canonical
 PRG. Even one ECU uses several services, such as BDC `STEUERN` (0x2E),
 `STEUERN_IO` (0x2F) and `STEUERN_ROUTINE` (0x31).
 
-The first release ships three sets of versioned contracts. Each producer runs
+The page uses versioned component contracts. Each producer runs
 against the development catalog and canonical jobs. The runtime reads the
 generated definitions and checks the current vehicle and ECU identity.
 
@@ -153,6 +153,35 @@ generated definitions and checks the current vehicle and ECU identity.
   fluid (D357), the brake-fluid switch (DC1F), tuner reception (D010), cabin and
   evaporator temperature (D85C and D95C), and the last IBS wake-up reason (4F0E).
   The last value describes one stored event. It cannot establish a drain history.
+- `scripts/recover_service_lights.py` binds catalog activation parameters to the
+  identified controller's canonical jobs. The timed `LEUCHTEN_FUNKTION` (D542)
+  takes a duration in 10 ms units. A value of 1000 runs the test for ten seconds.
+  Zero ends it early. The test starts from inactive function and output readings,
+  then checks the assigned channels before and after release. BDC fixed function
+  20000155892945 starts the reverse lamps with selector 15 and duration 1000.
+  `ABL_DIT_AT6300_BDC_RFL` also selects 15 in its reverse-lamp tests
+  (0x0600000f, 0x06000011 and 0x06000012), independently of reverse gear.
+  BDC, FEM_20 and BDC_G11 report individual output states through 4500.
+  A missing channel or fault/unassigned value prevents its test. BDC_G11
+  indicator functions 20000162505332 and 20000162505331 cover the front indicators
+  and side repeaters.
+  Walk-around Lights reuses these timed functions and the bounded BDC group from
+  `ABL_DIT_AT6300_BDC_SKZL` (catalog 2000008983193). Method 0x0600000F
+  checks the combined position, tail and number-plate lamps with selector 1.
+  Methods 0x06000010–0x06000016 use the same selector for ten seconds
+  (configuration literal 0x70008641). The app requires the BMW passenger-car
+  and exact BDC rule plus 4500 readback for both front positions, all four
+  tail outputs and the number plate. Separate steady functions use separate
+  stages until concurrency is established for their exact variant.
+  Direct `STEUERN_LEUCHTENAUSGANG_DIGITAL` (4501) supports on, off and return
+  to ECU control, but the recovered contract gives no ECU-local expiry. Only
+  bundled DEMO models those overrides. FLE_L/R's `LEUCHTEN_FUNKTION_LED`
+  (A543) takes an LED selector without a duration. Neither the fixed-function
+  phases nor the reviewed job establishes a disconnect limit for separate FLE control.
+  BDC_G05 E3B9 lacks an unassigned-output value, BCP_SP21's attached D542
+  functions only read, and FRM3 lacks a verified local assignment reader.
+  FEM rear lamps need a separate controller contract. On BDC_G11 the catalog
+  tail-lamp row selects 14, which the native job identifies as rear fog.
 - `scripts/recover_service_mirror.py` verifies the fitment read D330, the D32F
   command timer and percentage readback. The catalog specifies five seconds on
   BDC/FEM_20 and ten on BDC_G05/BCP_SP21. The test checks an idle baseline,

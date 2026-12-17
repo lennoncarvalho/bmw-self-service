@@ -1,0 +1,1526 @@
+{
+  "catalog_sha256": "247682de1535d6e6aeef7d641001a7bc253410f198f130111eb01785213ee28a",
+  "schema": 1,
+  "variants": {
+    "BDC": {
+      "address": 64,
+      "functions": {
+        "KZL": {
+          "kind": "digital",
+          "label": "Number-plate lamps",
+          "seconds": 10,
+          "selector": 34,
+          "source": "plate",
+          "synthetic_only": true
+        },
+        "LCI_3": {
+          "kind": "digital",
+          "label": "Front footwell lamp",
+          "seconds": 8,
+          "selector": 42,
+          "source": "footwell",
+          "synthetic_only": true
+        },
+        "SL_2_L": {
+          "kind": "digital",
+          "label": "Left secondary tail lamp",
+          "seconds": 10,
+          "selector": 22,
+          "source": "tail",
+          "synthetic_only": true
+        },
+        "SL_2_R": {
+          "kind": "digital",
+          "label": "Right secondary tail lamp",
+          "seconds": 10,
+          "selector": 23,
+          "source": "tail",
+          "synthetic_only": true
+        },
+        "SL_L": {
+          "kind": "digital",
+          "label": "Left tail lamp",
+          "seconds": 10,
+          "selector": 20,
+          "source": "tail",
+          "synthetic_only": true
+        },
+        "SL_R": {
+          "kind": "digital",
+          "label": "Right tail lamp",
+          "seconds": 10,
+          "selector": 21,
+          "source": "tail",
+          "synthetic_only": true
+        },
+        "brake": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_BREMSLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Brake lights",
+          "outputs": [
+            "BL_L",
+            "BL_R"
+          ],
+          "seconds": 10,
+          "selector": 12,
+          "source": "brake"
+        },
+        "drl": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_TAGFAHRLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Daytime running lights",
+          "outputs": [
+            "TFL_L",
+            "TFL_R"
+          ],
+          "seconds": 10,
+          "selector": 4,
+          "source": "drl"
+        },
+        "front-fog": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_NEBELLICHT_VORNE_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Front fog lights",
+          "outputs": [
+            "NSW_L",
+            "NSW_R"
+          ],
+          "seconds": 10,
+          "selector": 8,
+          "source": "front-fog"
+        },
+        "hazards": {
+          "conflict_fields": [
+            "STAT_FUNKTION_BLINKER_LINKS_EIN",
+            "STAT_FUNKTION_BLINKER_RECHTS_EIN"
+          ],
+          "field": "STAT_FUNKTION_WARNBLINKEN_EIN",
+          "flashing": true,
+          "kind": "timed lamp",
+          "label": "Hazard warning lights",
+          "outputs": [
+            "FRA_V_L",
+            "FRA_V_R",
+            "FRA_H_L",
+            "FRA_H_R"
+          ],
+          "seconds": 10,
+          "selector": 18,
+          "source": "hazards"
+        },
+        "high": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_FERNLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "High-beam headlights",
+          "outputs": [
+            "FL_L",
+            "FL_R"
+          ],
+          "seconds": 10,
+          "selector": 5,
+          "source": "high"
+        },
+        "low": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_ABBLENDLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Low-beam headlights",
+          "outputs": [
+            "AL_L",
+            "AL_R"
+          ],
+          "seconds": 10,
+          "selector": 3,
+          "source": "low"
+        },
+        "rear-fog": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_NEBELSCHLUSSLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Rear fog lights",
+          "outputs": [
+            "NSL_L",
+            "NSL_R"
+          ],
+          "seconds": 10,
+          "selector": 14,
+          "source": "rear-fog"
+        },
+        "reverse": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_RUECKFAHRLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Reversing lights",
+          "outputs": [
+            "RFS_L",
+            "RFS_R"
+          ],
+          "seconds": 10,
+          "selector": 15,
+          "source": "reverse"
+        },
+        "standing": {
+          "bmw_passenger": true,
+          "conflict_fields": [
+            "STAT_FUNKTION_PARKLICHT_LINKS_EIN",
+            "STAT_FUNKTION_PARKLICHT_RECHTS_EIN",
+            "STAT_FUNKTION_STANDLICHT_ES_EIN"
+          ],
+          "field": "STAT_FUNKTION_STANDLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Position, tail and number-plate lamps",
+          "outputs": [
+            "POL_L",
+            "POL_R",
+            "SL_L",
+            "SL_R",
+            "SL_2_L",
+            "SL_2_R",
+            "KZL"
+          ],
+          "seconds": 10,
+          "selector": 1,
+          "source": "standing"
+        }
+      },
+      "jobs": {
+        "KZL:0": {
+          "args": "KZL;0",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501032200"
+        },
+        "KZL:1": {
+          "args": "KZL;1",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501032201"
+        },
+        "KZL:64": {
+          "args": "KZL;64",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450100",
+          "request": "2f4501002200"
+        },
+        "LCI_3:0": {
+          "args": "LCI_3;0",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501032a00"
+        },
+        "LCI_3:1": {
+          "args": "LCI_3;1",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501032a01"
+        },
+        "LCI_3:64": {
+          "args": "LCI_3;64",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450100",
+          "request": "2f4501002a00"
+        },
+        "SL_2_L:0": {
+          "args": "SL_2_L;0",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501031600"
+        },
+        "SL_2_L:1": {
+          "args": "SL_2_L;1",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501031601"
+        },
+        "SL_2_L:64": {
+          "args": "SL_2_L;64",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450100",
+          "request": "2f4501001600"
+        },
+        "SL_2_R:0": {
+          "args": "SL_2_R;0",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501031700"
+        },
+        "SL_2_R:1": {
+          "args": "SL_2_R;1",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501031701"
+        },
+        "SL_2_R:64": {
+          "args": "SL_2_R;64",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450100",
+          "request": "2f4501001700"
+        },
+        "SL_L:0": {
+          "args": "SL_L;0",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501031400"
+        },
+        "SL_L:1": {
+          "args": "SL_L;1",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501031401"
+        },
+        "SL_L:64": {
+          "args": "SL_L;64",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450100",
+          "request": "2f4501001400"
+        },
+        "SL_R:0": {
+          "args": "SL_R;0",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501031500"
+        },
+        "SL_R:1": {
+          "args": "SL_R;1",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450103",
+          "request": "2f4501031501"
+        },
+        "SL_R:64": {
+          "args": "SL_R;64",
+          "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+          "reply": "6f450100",
+          "request": "2f4501001500"
+        },
+        "brake:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;12;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000c0000"
+        },
+        "brake:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;12;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000c03e8"
+        },
+        "drl:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;4;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200040000"
+        },
+        "drl:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;4;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000403e8"
+        },
+        "front-fog:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;8;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200080000"
+        },
+        "front-fog:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;8;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000803e8"
+        },
+        "hazards:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;18;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200120000"
+        },
+        "hazards:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;18;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542001203e8"
+        },
+        "high:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;5;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200050000"
+        },
+        "high:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;5;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000503e8"
+        },
+        "lighting:default": {
+          "args": "DEFAULT",
+          "job": "DIAGNOSE_MODE",
+          "prefix": "5001",
+          "request": "1001",
+          "size": 6
+        },
+        "lighting:functions": {
+          "args": "ARG;LEUCHTEN_FUNKTION",
+          "job": "STATUS_LESEN",
+          "prefix": "62d542",
+          "request": "22d542",
+          "size": 23
+        },
+        "lighting:outputs": {
+          "args": "",
+          "job": "STATUS_LEUCHTENAUSGANG_DIGITAL",
+          "prefix": "624500",
+          "request": "224500",
+          "size": 69
+        },
+        "lighting:preset": {
+          "args": "ECUEXTDIAG",
+          "job": "DIAGNOSE_MODE",
+          "prefix": "5003",
+          "request": "1003",
+          "size": 6
+        },
+        "low:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;3;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200030000"
+        },
+        "low:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;3;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000303e8"
+        },
+        "rear-fog:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;14;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000e0000"
+        },
+        "rear-fog:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;14;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000e03e8"
+        },
+        "reverse:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;15;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000f0000"
+        },
+        "reverse:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;15;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000f03e8"
+        },
+        "standing:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;1;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200010000"
+        },
+        "standing:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;1;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000103e8"
+        }
+      },
+      "output_positions": {
+        "AL_L": 1,
+        "AL_R": 2,
+        "BL_L": 24,
+        "BL_R": 25,
+        "FL_L": 7,
+        "FL_R": 8,
+        "FRA_H_L": 32,
+        "FRA_H_R": 33,
+        "FRA_V_L": 13,
+        "FRA_V_R": 14,
+        "KZL": 34,
+        "LCI_3": 42,
+        "NSL_L": 28,
+        "NSL_R": 29,
+        "NSW_L": 11,
+        "NSW_R": 12,
+        "POL_L": 9,
+        "POL_R": 10,
+        "RFS_L": 30,
+        "RFS_R": 31,
+        "SL_2_L": 22,
+        "SL_2_R": 23,
+        "SL_L": 20,
+        "SL_R": 21,
+        "TFL_L": 3,
+        "TFL_R": 4
+      },
+      "sha256": "68d093538e262a3ee431e62812d3871335446db00c99af5334e3f1887bb94666",
+      "sources": {
+        "brake": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000155893081,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000155893035,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "12",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "drl": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000155892943,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000155892917,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "4",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "footwell": {
+          "activation": 1,
+          "address": 64,
+          "fixed_id": 20000169245427,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 8000,
+          "phases": [
+            {
+              "job": "DIAGNOSE_MODE",
+              "job_id": 20000169245448,
+              "params": [
+                "ECUEXTDIAG"
+              ],
+              "phase": "Preset",
+              "rank": 1
+            },
+            {
+              "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+              "job_id": 20000169245449,
+              "params": [
+                "LCI_3",
+                "1"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000009806462,
+          "variant_id": 61322399499
+        },
+        "front-fog": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000372804748,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000372804929,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "8",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "hazards": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000155893086,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000155893129,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "18",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "high": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000372804747,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000372804928,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "5",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "low": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000155892949,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000155893034,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "3",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "plate": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000155893083,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "DIAGNOSE_MODE",
+              "job_id": 20000155893038,
+              "params": [
+                "ECUEXTDIAG"
+              ],
+              "phase": "Preset",
+              "rank": 1
+            },
+            {
+              "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+              "job_id": 20000155893039,
+              "params": [
+                "KZL",
+                "1"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "rear-fog": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000372804749,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000372805101,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "14",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "reverse": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000155892945,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000155892919,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "15",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        },
+        "standing": {
+          "configuration": "0x70008641",
+          "document_id": 2000008983193,
+          "method": "0x06000010",
+          "phases": [
+            {
+              "job": "STEUERN",
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "1",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "predicate": "0102000000118BEB2903000000000B092A0300000000128BA2A2240F000000",
+          "sha256": "6fa4bb74bd3253eae1ab05107695727dc8be0916201197bea15a5422087b9c73"
+        },
+        "tail": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000155893084,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000573706,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "DIAGNOSE_MODE",
+              "job_id": 20000155893124,
+              "params": [
+                "ECUEXTDIAG"
+              ],
+              "phase": "Preset",
+              "rank": 1
+            },
+            {
+              "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+              "job_id": 20000155893125,
+              "params": [
+                "SL_2_R",
+                "1"
+              ],
+              "phase": "Main",
+              "rank": 1
+            },
+            {
+              "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+              "job_id": 20000155893121,
+              "params": [
+                "SL_2_L",
+                "1"
+              ],
+              "phase": "Main",
+              "rank": 2
+            },
+            {
+              "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+              "job_id": 20000155893122,
+              "params": [
+                "SL_R",
+                "1"
+              ],
+              "phase": "Main",
+              "rank": 3
+            },
+            {
+              "job": "STEUERN_LEUCHTENAUSGANG_DIGITAL",
+              "job_id": 20000155893123,
+              "params": [
+                "SL_L",
+                "1"
+              ],
+              "phase": "Main",
+              "rank": 4
+            }
+          ],
+          "structure_id": 2000003539482,
+          "variant_id": 61322399499
+        }
+      }
+    },
+    "BDC_G11": {
+      "address": 64,
+      "functions": {
+        "brake": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_BREMSLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Brake lights",
+          "outputs": [
+            "BL_L",
+            "BL_R"
+          ],
+          "seconds": 10,
+          "selector": 12,
+          "source": "brake"
+        },
+        "drl": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_TAGFAHRLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Daytime running lights",
+          "outputs": [
+            "TFL_L",
+            "TFL_R"
+          ],
+          "seconds": 10,
+          "selector": 4,
+          "source": "drl"
+        },
+        "front-fog": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_NEBELLICHT_VORNE_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Front fog lights",
+          "outputs": [
+            "NSW_L",
+            "NSW_R"
+          ],
+          "seconds": 10,
+          "selector": 8,
+          "source": "front-fog"
+        },
+        "hazards": {
+          "conflict_fields": [
+            "STAT_FUNKTION_BLINKER_LINKS_EIN",
+            "STAT_FUNKTION_BLINKER_RECHTS_EIN"
+          ],
+          "field": "STAT_FUNKTION_WARNBLINKEN_EIN",
+          "flashing": true,
+          "kind": "timed lamp",
+          "label": "Hazard warning lights",
+          "outputs": [
+            "FRA_V_L",
+            "FRA_V_R",
+            "FRA_H_L",
+            "FRA_H_R"
+          ],
+          "seconds": 10,
+          "selector": 18,
+          "source": "hazards"
+        },
+        "high": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_FERNLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "High-beam headlights",
+          "outputs": [
+            "FL_L",
+            "FL_R"
+          ],
+          "seconds": 10,
+          "selector": 5,
+          "source": "high"
+        },
+        "left-turn": {
+          "conflict_fields": [
+            "STAT_FUNKTION_BLINKER_RECHTS_EIN",
+            "STAT_FUNKTION_WARNBLINKEN_EIN"
+          ],
+          "field": "STAT_FUNKTION_BLINKER_LINKS_EIN",
+          "flashing": true,
+          "kind": "timed lamp",
+          "label": "Left front indicator and side repeater",
+          "outputs": [
+            "FRA_V_L",
+            "FRA_Z_L"
+          ],
+          "seconds": 10,
+          "selector": 6,
+          "source": "left-turn"
+        },
+        "low": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_ABBLENDLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Low-beam headlights",
+          "outputs": [
+            "AL_L",
+            "AL_R"
+          ],
+          "seconds": 10,
+          "selector": 3,
+          "source": "low"
+        },
+        "reverse": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_RUECKFAHRLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Reversing lights",
+          "outputs": [
+            "RFS_L",
+            "RFS_R"
+          ],
+          "seconds": 10,
+          "selector": 15,
+          "source": "reverse"
+        },
+        "right-turn": {
+          "conflict_fields": [
+            "STAT_FUNKTION_BLINKER_LINKS_EIN",
+            "STAT_FUNKTION_WARNBLINKEN_EIN"
+          ],
+          "field": "STAT_FUNKTION_BLINKER_RECHTS_EIN",
+          "flashing": true,
+          "kind": "timed lamp",
+          "label": "Right front indicator and side repeater",
+          "outputs": [
+            "FRA_V_R",
+            "FRA_Z_R"
+          ],
+          "seconds": 10,
+          "selector": 7,
+          "source": "right-turn"
+        }
+      },
+      "jobs": {
+        "brake:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;12;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000c0000"
+        },
+        "brake:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;12;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000c03e8"
+        },
+        "drl:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;4;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200040000"
+        },
+        "drl:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;4;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000403e8"
+        },
+        "front-fog:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;8;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200080000"
+        },
+        "front-fog:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;8;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000803e8"
+        },
+        "hazards:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;18;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200120000"
+        },
+        "hazards:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;18;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542001203e8"
+        },
+        "high:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;5;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200050000"
+        },
+        "high:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;5;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000503e8"
+        },
+        "left-turn:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;6;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200060000"
+        },
+        "left-turn:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;6;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000603e8"
+        },
+        "lighting:functions": {
+          "args": "ARG;LEUCHTEN_FUNKTION",
+          "job": "STATUS_LESEN",
+          "prefix": "62d542",
+          "request": "22d542",
+          "size": 22
+        },
+        "lighting:outputs": {
+          "args": "",
+          "job": "STATUS_LEUCHTENAUSGANG_DIGITAL",
+          "prefix": "624500",
+          "request": "224500",
+          "size": 60,
+          "sizes": [
+            51,
+            60
+          ]
+        },
+        "low:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;3;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200030000"
+        },
+        "low:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;3;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000303e8"
+        },
+        "reverse:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;15;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000f0000"
+        },
+        "reverse:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;15;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000f03e8"
+        },
+        "right-turn:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;7;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200070000"
+        },
+        "right-turn:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;7;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000703e8"
+        }
+      },
+      "output_positions": {
+        "AL_L": 1,
+        "AL_R": 2,
+        "BL_L": 24,
+        "BL_R": 25,
+        "FL_L": 7,
+        "FL_R": 8,
+        "FRA_H_L": 32,
+        "FRA_H_R": 33,
+        "FRA_V_L": 13,
+        "FRA_V_R": 14,
+        "FRA_Z_L": 16,
+        "FRA_Z_R": 17,
+        "NSW_L": 11,
+        "NSW_R": 12,
+        "RFS_L": 30,
+        "RFS_R": 31,
+        "TFL_L": 3,
+        "TFL_R": 4
+      },
+      "sha256": "8733bab7214a25b5804952ca7d1e40839e152c9fdfedd903684daf1ea2a4ba54",
+      "sources": {
+        "brake": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000162505445,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000162505427,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "12",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        },
+        "drl": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000339962641,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000339960938,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "4",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        },
+        "front-fog": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000162505338,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000162505421,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "8",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        },
+        "hazards": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000162505339,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000162505422,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "18",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        },
+        "high": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000162505446,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000162505428,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "5",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        },
+        "left-turn": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000162505332,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000162505094,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "6",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        },
+        "low": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000339962642,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000339960939,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "3",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        },
+        "reverse": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000162505333,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000162505095,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "15",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        },
+        "right-turn": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000162505331,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000011441754,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000162505093,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "7",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000011510806,
+          "variant_id": 20000114382098
+        }
+      }
+    },
+    "FEM_20": {
+      "address": 64,
+      "functions": {
+        "front-fog": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_NEBELLICHT_VORNE_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Front fog lights",
+          "outputs": [
+            "NSW_L",
+            "NSW_R"
+          ],
+          "seconds": 10,
+          "selector": 8,
+          "source": "front-fog"
+        },
+        "high": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_FERNLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "High-beam headlights",
+          "outputs": [
+            "FL_L",
+            "FL_R"
+          ],
+          "seconds": 10,
+          "selector": 5,
+          "source": "high"
+        },
+        "low": {
+          "conflict_fields": [],
+          "field": "STAT_FUNKTION_ABBLENDLICHT_EIN",
+          "flashing": false,
+          "kind": "timed lamp",
+          "label": "Low-beam headlights",
+          "outputs": [
+            "AL_L",
+            "AL_R"
+          ],
+          "seconds": 10,
+          "selector": 3,
+          "source": "low"
+        }
+      },
+      "jobs": {
+        "front-fog:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;8;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200080000"
+        },
+        "front-fog:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;8;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000803e8"
+        },
+        "high:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;5;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200050000"
+        },
+        "high:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;5;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000503e8"
+        },
+        "lighting:functions": {
+          "args": "ARG;LEUCHTEN_FUNKTION",
+          "job": "STATUS_LESEN",
+          "prefix": "62d542",
+          "request": "22d542",
+          "size": 23
+        },
+        "lighting:outputs": {
+          "args": "",
+          "job": "STATUS_LEUCHTENAUSGANG_DIGITAL",
+          "prefix": "624500",
+          "request": "224500",
+          "size": 57
+        },
+        "low:end": {
+          "args": "ARG;LEUCHTEN_FUNKTION;3;0",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed54200030000"
+        },
+        "low:start": {
+          "args": "ARG;LEUCHTEN_FUNKTION;3;1000",
+          "job": "STEUERN",
+          "reply": "6ed542",
+          "request": "2ed542000303e8"
+        }
+      },
+      "output_positions": {
+        "AL_L": 1,
+        "AL_R": 2,
+        "FL_L": 7,
+        "FL_R": 8,
+        "NSW_L": 11,
+        "NSW_R": 12
+      },
+      "sha256": "b00015f5021e068eafdea0109df2bf87023ae59132a8b97222e4dc72b013f67b",
+      "sources": {
+        "front-fog": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000350471044,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000571497,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000350471087,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "8",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003538034,
+          "variant_id": 17874575499
+        },
+        "high": {
+          "activation": 0,
+          "address": 64,
+          "fixed_id": 20000350471043,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000571497,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000350471086,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "5",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003538034,
+          "variant_id": 17874575499
+        },
+        "low": {
+          "activation": 1,
+          "address": 64,
+          "fixed_id": 20000350469796,
+          "group_function_id": 2000000570853,
+          "group_id": 1037381387,
+          "link_id": 2000000571497,
+          "ms": 10000,
+          "phases": [
+            {
+              "job": "STEUERN",
+              "job_id": 20000350470057,
+              "params": [
+                "ARG",
+                "LEUCHTEN_FUNKTION",
+                "3",
+                "1000"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000003538034,
+          "variant_id": 17874575499
+        }
+      }
+    }
+  }
+}

@@ -3,19 +3,22 @@
 import hashlib
 import json
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import cached_property, lru_cache
+from threading import Event
 from typing import Any, Protocol
 
 from PySide6.QtCore import Signal
 
 from app.history_files import valid_vin
 from app.history_write import validate_software
-from app.ista_jobs import JobBackend
+from app.ista_jobs import JobBackend, JobRun
 from app.power_readings import reader_profiles
 from app.protocol.contracts import (
     ENET_HEADUNIT_READ_TIMING,
+    OperationCancelled,
     OperationContext,
     ProtocolFailure,
     TransportKind,
@@ -29,6 +32,7 @@ from app.vehicle_order import decode_vehicle_order
 from app.worker import CarWorker
 
 logger = logging.getLogger(__name__)
+STAGE_CONFIRMATION_SECONDS = 30.0
 
 
 def rejected_before_execution(request: bytes, reply: bytes) -> bool:
@@ -48,6 +52,8 @@ class ServiceAction:
     label: str
     requirements: tuple[str, ...] = ()
     temporary: bool = False
+    end_label: str = ""
+    operation_seconds: float = 30.0
 
     @property
     def confirmations(self) -> tuple[str, ...]:
@@ -73,6 +79,7 @@ class ServiceCard:
     readings: tuple[str, ...] = ()
     observation: str = ""
     readings_label: str = "At the last availability check"
+    staged: bool = False
 
 
 @dataclass(frozen=True)
@@ -81,6 +88,7 @@ class ServiceResult:
 
     state: str
     lines: tuple[str, ...]
+    post_observation: str = ""
 
 
 @dataclass
@@ -106,12 +114,16 @@ class ServiceContext:
         progress: Callable[[str], None],
         previous: ServiceListing | None,
         observe: Callable[[str], None],
+        stop_requested: Event,
+        confirm_stage: Callable[[str], bool],
     ) -> None:
         self.connection = connection
         self.backend = backend
         self.ecus = ecus
         self.ctx = ctx
         self.observe = observe
+        self.stop_requested = stop_requested
+        self.confirm_stage = confirm_stage
         self.progress = progress
         self.previous = previous
         self.catalog = DiagnosticCatalog()
@@ -199,25 +211,35 @@ class ServiceContext:
         self._targets[key] = result
         return result
 
+    def run_job(self, name: str, address: int, job: str, args: str, request: bytes) -> JobRun:
+        """Grant one exact telegram on the held owner within the remaining operation budget."""
+        return self.backend.run(
+            name,
+            address,
+            job,
+            args,
+            grant=frozenset({request[0]}),
+            expected=frozenset({request}),
+            sequence=(request,),
+            timeout=self.ctx.remaining(),
+            deadline=self.ctx.deadline,
+            cancelled=self.ctx.cancelled,
+        )
+
     def read_fields(
-        self, name: str, address: int, job: str, args: str, request: bytes, size: int
+        self,
+        name: str,
+        address: int,
+        job: str,
+        args: str,
+        request: bytes,
+        size: int | tuple[int, ...],
     ) -> tuple[dict, bytes]:
         """Require one exact read-only transaction and one complete native result set."""
         if len(request) != 3 or request[0] != 0x22:
             raise ValueError("Invalid component read definition")
         try:
-            run = self.backend.run(
-                name,
-                address,
-                job,
-                args,
-                grant=frozenset({request[0]}),
-                expected=frozenset({request}),
-                sequence=(request,),
-                timeout=self.ctx.remaining(),
-                deadline=self.ctx.deadline,
-                cancelled=self.ctx.cancelled,
-            )
+            run = self.run_job(name, address, job, args, request)
         except ProtocolFailure as exc:
             if exc.reconnect:
                 raise ConnectionError("Connection lost during component read") from exc
@@ -230,7 +252,7 @@ class ServiceContext:
             or not run.result
             or len(run.result.sets) != 1
             or run.exchanges != [(request, reply)]
-            or len(reply) != 3 + size
+            or len(reply) - 3 not in ((size,) if isinstance(size, int) else size)
             or reply[:3] != b"\x62" + request[1:]
         ):
             raise ValueError("Component read rejected, malformed or unavailable")
@@ -316,10 +338,11 @@ class ServiceProvider(Protocol):
 
 
 def _providers() -> dict[str, ServiceProvider]:
-    from app import service_mirror, service_observations, service_wipers
+    from app import service_lights, service_mirror, service_observations, service_wipers
 
     return {
         "readings": service_observations,
+        "lighting": service_lights,
         "mirror": service_mirror,
         "wipers": service_wipers,
     }
@@ -329,6 +352,7 @@ class ServiceWorker(CarWorker):
     """Discover supported cards or run a single freshly checked, explicitly selected action."""
 
     observation_ready = Signal(str)
+    stage_confirmation_requested = Signal(str)
 
     def __init__(
         self,
@@ -346,13 +370,44 @@ class ServiceWorker(CarWorker):
         self.key = key
         self.action = action
         self.confirmed = confirmed
+        self.stop_requested = Event()
+        self.stage_confirmed = Event()
+
+    def _confirm_stage(self, operation: OperationContext, message: str) -> bool:
+        self.stage_confirmed.clear()
+        if self.stop_requested.is_set():
+            return False
+        deadline = time.monotonic() + min(STAGE_CONFIRMATION_SECONDS, operation.remaining())
+        self.stage_confirmation_requested.emit(message)
+        try:
+            while (remaining := deadline - time.monotonic()) > 0:
+                operation.remaining()
+                if not self.connection.alive_ok:
+                    raise ConnectionError("Connection lost while waiting for confirmation")
+                if self.stop_requested.is_set():
+                    return False
+                if self.stage_confirmed.wait(min(remaining, 0.1)):
+                    return time.monotonic() < deadline and not self.stop_requested.is_set()
+            return False
+        finally:
+            self.stage_confirmation_requested.emit("")
 
     def do_work(self) -> ServiceListing | ServiceResult:
         """Hold the owner across verification, native phases, release and readback."""
         conn = self.connection
-        operation = conn.context(30.0)
+        budget = 30.0
+        if self.listing is not None:
+            entry = self.listing.cards.get(self.key)
+            action = (
+                next((a for a in entry[1].actions if a.key == self.action), None) if entry else None
+            )
+            if action is None:
+                return ServiceResult("Blocked", ("Check availability and select an action.",))
+            budget = action.operation_seconds
+        operation = conn.context(budget)
         backend = JobBackend(conn)
         result: ServiceListing | ServiceResult | None = None
+        lighting: dict[str, tuple[str, ServiceCard]] = {}
         observations: list[str] = []
 
         def publish(message: str) -> None:
@@ -371,13 +426,21 @@ class ServiceWorker(CarWorker):
                 publish,
                 self.listing,
                 self.observation_ready.emit,
+                self.stop_requested,
+                lambda message: self._confirm_stage(operation, message),
             )
 
             def run(_services: UdsServices, _ctx: OperationContext) -> bytes:
-                nonlocal result
+                nonlocal result, lighting
                 context.identify_vehicle()
                 if self.listing is None:
-                    result = self._discover(context)
+                    providers = _providers()
+                    lighting_provider = providers.pop("lighting")
+                    context.listing.cards.update(self._discover(context, providers))
+                    # Preserve the existing cards if the optional lighting probe times out.
+                    result = context.listing
+                    if conn.alive_ok and context.component_controls:
+                        lighting = self._discover(context, {"lighting": lighting_provider})
                 else:
                     result = self._execute(context, self.listing)
                 return b""
@@ -385,8 +448,13 @@ class ServiceWorker(CarWorker):
             conn.run_operation(0x10, run, context=operation)
         except WriteConditionsBlocked as exc:
             return ServiceResult("Blocked", (str(exc),))
-        except (OSError, ValueError):
+        except (OSError, ValueError, OperationCancelled):
             logger.warning("Service function operation interrupted", exc_info=True)
+            if isinstance(result, ServiceListing):
+                result.notices.append("Lighting availability check was interrupted.")
+                return result
+            if isinstance(result, ServiceResult) and result.state == "Partial":
+                return result
             lines = result.lines if isinstance(result, ServiceResult) else tuple(observations)
             if operation.mutation or (
                 isinstance(result, ServiceResult) and result.state == "Uncertain"
@@ -409,11 +477,16 @@ class ServiceWorker(CarWorker):
             backend.close()
         if result is None:
             raise RuntimeError("Service operation finished without a result")
+        if isinstance(result, ServiceListing):
+            result.cards.update(lighting)
         return result
 
-    def _discover(self, context: ServiceContext) -> ServiceListing:
+    def _discover(
+        self, context: ServiceContext, providers: dict[str, ServiceProvider]
+    ) -> dict[str, tuple[str, ServiceCard]]:
         listing = context.listing
-        for name, provider in _providers().items():
+        found: dict[str, tuple[str, ServiceCard]] = {}
+        for name, provider in providers.items():
             try:
                 cards = provider.discover(context)
             except (OSError, ValueError, KeyError) as exc:
@@ -426,26 +499,26 @@ class ServiceWorker(CarWorker):
                     break
                 continue
             for card in cards:
-                if card.key in listing.cards:
+                if card.key in listing.cards or card.key in found:
                     raise ValueError("Duplicate service function identity")
-                listing.cards[card.key] = (name, card)
-        if any(a.temporary for _, c in listing.cards.values() for a in c.actions):
+                found[card.key] = (name, card)
+        if any(a.temporary for _, c in found.values() for a in c.actions):
             try:
                 _, available = context.stationary_targets()
             except (KeyError, ValueError, OSError):
                 logger.warning("Service motion or ignition readers unavailable", exc_info=True)
                 available = False
             if not available:
-                for key, (owner, card) in tuple(listing.cards.items()):
+                for key, (owner, card) in tuple(found.items()):
                     reads = tuple(a for a in card.actions if not a.temporary)
                     if reads:
-                        listing.cards[key] = (owner, replace(card, actions=reads))
+                        found[key] = (owner, replace(card, actions=reads))
                     else:
-                        del listing.cards[key]
+                        del found[key]
                 listing.notices.append(
                     "Controls need verified road speed, engine speed and ignition readers."
                 )
-        return listing
+        return found
 
     def _execute(self, context: ServiceContext, listing: ServiceListing) -> ServiceResult:
         provider_name, reviewed = listing.cards[self.key]
@@ -470,4 +543,6 @@ class ServiceWorker(CarWorker):
             if context.connection.read_only:
                 return ServiceResult("Blocked", ("This session is read-only.",))
             context.check_stationary()
+            if action.end_label and context.stop_requested.is_set():
+                return ServiceResult("Ended", ("Test ended before activation.",))
         return provider.execute(context, current, action)

@@ -23,6 +23,8 @@ class ServiceDialog(CockpitDialog):
     """Keep the reviewed operation, live readings and owner observations together."""
 
     requested = Signal(object, tuple)
+    end_requested = Signal()
+    stage_confirmed = Signal()
 
     def __init__(self, card: ServiceCard, read_only: bool, parent: QWidget) -> None:
         super().__init__(card.title, parent)
@@ -30,15 +32,21 @@ class ServiceDialog(CockpitDialog):
         self.read_only = read_only
         self.running = False
         self.stale = False
+        self._stage_results: dict[str, ServiceResult] = {}
+        self._stage_notes: dict[str, str] = {}
         self.body.addWidget(caption(card.component, "identity"))
         self.body.addWidget(caption(card.description))
-        if card.readings:
-            self.body.addWidget(caption(card.readings_label, "featureTitle"))
-            self.body.addWidget(caption("\n".join(card.readings)))
+        self.readings_title = caption(card.readings_label, "featureTitle")
+        self.readings = caption("\n".join(card.readings))
+        if not card.staged:
+            self.body.addWidget(self.readings_title)
+            self.body.addWidget(self.readings)
+            self.readings_title.setVisible(bool(card.readings))
+            self.readings.setVisible(bool(card.readings))
         self.choice = SelectInput(options=((a.label, a.key) for a in card.actions))
-        self.choice.setAccessibleName("Service action")
+        self.choice.setAccessibleName("Inspection" if card.staged else "Service action")
         if len(card.actions) > 1:
-            action_label = caption("Action", "featureTitle")
+            action_label = caption("Inspection" if card.staged else "Action", "featureTitle")
             action_label.setBuddy(self.choice)
             self.body.addWidget(action_label)
         self.choice.setVisible(len(card.actions) > 1)
@@ -70,15 +78,24 @@ class ServiceDialog(CockpitDialog):
         else:
             self.owner.hide()
             self.owner_log.hide()
+        if card.staged:
+            self.body.addWidget(self.readings_title)
+            self.body.addWidget(self.readings)
         self.body.addStretch()
+        self.stage_notice = StatusLabel()
+        self.add_notice(self.stage_notice)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self.close_button = buttons.button(QDialogButtonBox.StandardButton.Close)
+        self.end_button = buttons.addButton("End test", QDialogButtonBox.ButtonRole.ActionRole)
+        self.end_button.setProperty("class", "secondary")
         self.run_button = buttons.addButton("Run", QDialogButtonBox.ButtonRole.AcceptRole)
         self.add_buttons(buttons)
+        self.end_button.setAutoDefault(False)
         self.run_button.setAutoDefault(False)
         self.close_button.setDefault(True)
         self.close_button.setFocus()
         buttons.rejected.connect(self.reject)
+        self.end_button.clicked.connect(self._end)
         self.run_button.clicked.connect(self._request)
         self.choice.currentIndexChanged.connect(self._select)
         self._select()
@@ -100,76 +117,136 @@ class ServiceDialog(CockpitDialog):
             check.toggled.connect(self._controls)
             self.conditions.addWidget(check)
             self.checks.append(check)
-        self.run_button.setText(self.action.label)
-        match_button_widths((self.run_button, self.close_button))
+        self.end_button.setText(self.action.end_label)
+        if self.card.staged:
+            result = self._stage_results.get(self.action.key)
+            self.outcome_label.setText("\n".join((result.state, *result.lines)) if result else "")
+            self.owner_log.setText(self._stage_notes.get(self.action.key, ""))
+            self.observe(result.post_observation if result else "")
         self._controls()
 
     @Slot()
     def _controls(self) -> None:
         denied = self.read_only and self.action.temporary
-        self.choice.setEnabled(not self.running and not self.stale)
+        can_confirm = (
+            self.running and bool(self.stage_notice.text()) and not self.stale and not denied
+        )
+        label = "Start inspection" if self.card.staged else self.action.label
+        self.run_button.setText("Confirm and continue" if can_confirm else label)
+        buttons = (self.run_button, self.close_button)
+        match_button_widths((*buttons, self.end_button) if self.action.end_label else buttons)
+        self.choice.setEnabled(not self.running and (not self.stale or self.card.staged))
         for check in self.checks:
             check.setEnabled(not self.running and not denied and not self.stale)
         self.run_button.setEnabled(
-            not self.running
-            and not self.stale
-            and not denied
-            and all(c.isChecked() for c in self.checks)
+            can_confirm
+            or (
+                not self.running
+                and not self.stale
+                and not denied
+                and all(c.isChecked() for c in self.checks)
+            )
         )
         if denied and not self.stale:
             self.progress.setText("This session is read-only.")
+        can_end = self.running and bool(self.action.end_label)
+        self.end_button.setVisible(can_end)
+        self.run_button.setVisible(not can_end or can_confirm)
         self.close_button.setEnabled(not self.running)
 
     @Slot()
     def _request(self) -> None:
-        if self.run_button.isEnabled():
-            self.requested.emit(
-                self.action, tuple(c.accessibleName() for c in self.checks if c.isChecked())
-            )
+        if not self.run_button.isEnabled():
+            return
+        if self.running and self.stage_notice.text():
+            self.confirm_stage("")
+            self.stage_confirmed.emit()
+            return
+        self.requested.emit(
+            self.action, tuple(c.accessibleName() for c in self.checks if c.isChecked())
+        )
+
+    @Slot()
+    def _end(self) -> None:
+        self.end_button.setEnabled(False)
+        self.confirm_stage("")
+        self.progress.setText("Ending test and checking lamp control…")
+        self.end_requested.emit()
 
     @Slot(int)
     def _observe(self, index: int) -> None:
         if index and self._stage:
             observation = f"{self._stage} — {self.owner.currentText()}"
             self.owner_log.setText("\n".join(filter(None, (self.owner_log.text(), observation))))
+            if self.card.staged:
+                self._stage_notes[self.action.key] = self.owner_log.text()
         self.owner.setCurrentIndex(0)
 
     def set_running(self, active: bool) -> None:
         """Lock operation inputs until the held worker releases the vehicle."""
         self.running = active
+        self.end_button.setEnabled(active)
+        self.stage_notice.clear()
         self.observe("")
+        if self.card.staged:
+            self.readings_title.setVisible(not active)
+            self.readings.setVisible(not active)
         if active:
             self.outcome_label.clear()
             self.owner_log.clear()
+            self._stage_results.pop(self.action.key, None)
+            if self.card.staged:
+                self._stage_notes.pop(self.action.key, None)
+                self.choice.setItemText(self.choice.currentIndex(), self.action.label)
             self.progress.setText("Checking vehicle and component…")
         else:
             for check in self.checks:
                 check.setChecked(False)
+            result = self._stage_results.get(self.action.key)
+            if result:
+                self.observe(result.post_observation)
         self._controls()
 
     def show_progress(self, message: str) -> None:
         """Expose phase readings and the context for an independent owner observation."""
         self.progress.setText(message)
 
+    def confirm_stage(self, message: str) -> None:
+        """Expose the next stage's explicit confirmation in the dialog footer."""
+        active = bool(message) and self.running and self.end_button.isEnabled() and not self.stale
+        self.stage_notice.setText(message if active else "")
+        self._controls()
+        if active:
+            self.run_button.setFocus()
+
     def observe(self, component: str) -> None:
         """Associate the owner’s observation with the active output or inspection stage."""
-        self._stage = component
-        self.owner.setEnabled(bool(component))
+        self._stage = "" if self.stale else component
+        self.owner.setEnabled(bool(self._stage))
 
     def show_result(self, result: ServiceResult) -> None:
         """Keep the full outcome visible after the operation finishes."""
         self.progress.clear()
         self.outcome_label.setText("\n".join((result.state, *result.lines)))
+        self._stage_results[self.action.key] = result
+        if self.card.staged:
+            self.choice.setItemText(
+                self.choice.currentIndex(), f"{self.action.label} · {result.state}"
+            )
 
     def connection_lost(self) -> None:
         """Preserve the guidance and last readings while the owner finishes the procedure."""
         self.stale = True
+        self.observe("")
+        self.stage_notice.clear()
         self.progress.setText("Connection lost. Close this dialog to reconnect.")
         self._controls()
 
     def reject(self) -> None:
         """Keep the dialog open until its worker has settled."""
         if self.running:
+            if self.action.end_label and self.end_button.isEnabled():
+                self._end()
             return
         super().reject()
 
@@ -194,7 +271,7 @@ class ServiceFunctionsPage(QWidget):
         box.setContentsMargins(24, 24, 24, 24)
         box.setSpacing(16)
         header = PageHeader(
-            "Service Functions", "Read component status and check the wipers and interior mirror."
+            "Service Functions", "Read component status and run supported component tests."
         )
         self.refresh = QPushButton("Check availability")
         self.refresh.setProperty("class", "secondary")
@@ -272,6 +349,8 @@ class ServiceFunctionsPage(QWidget):
             return
         self.dialog = ServiceDialog(card, self._connection.read_only, self)
         self.dialog.requested.connect(self._run)
+        self.dialog.end_requested.connect(self._end)
+        self.dialog.stage_confirmed.connect(self._confirm_stage)
         self.dialog.finished.connect(self._dismiss)
         self.dialog.open()
 
@@ -282,6 +361,16 @@ class ServiceFunctionsPage(QWidget):
             self.dialog = None
             if self._connection is not None and not self._connection.alive_ok:
                 QTimer.singleShot(0, self.settled.emit)
+
+    @Slot()
+    def _end(self) -> None:
+        if self.worker is not None:
+            self.worker.stop_requested.set()
+
+    @Slot()
+    def _confirm_stage(self) -> None:
+        if self.worker is not None:
+            self.worker.stage_confirmed.set()
 
     @Slot(object, tuple)
     def _run(self, action: ServiceAction, confirmed: tuple[str, ...]) -> None:
@@ -307,6 +396,7 @@ class ServiceFunctionsPage(QWidget):
         self.refresh.setEnabled(False)
         worker.result_ready.connect(self._result)
         worker.progress.connect(self._progress)
+        worker.stage_confirmation_requested.connect(self._stage_confirmation)
         if self.dialog is not None:
             worker.observation_ready.connect(self.dialog.observe)
         worker.error.connect(self._error)
@@ -316,6 +406,11 @@ class ServiceFunctionsPage(QWidget):
     def _progress(self, message: str) -> None:
         if self.sender() is self.worker and self.dialog is not None:
             self.dialog.show_progress(message)
+
+    @Slot(str)
+    def _stage_confirmation(self, message: str) -> None:
+        if self.sender() is self.worker and self.dialog is not None:
+            self.dialog.confirm_stage(message)
 
     @Slot(object)
     def _result(self, result: ServiceListing | ServiceResult) -> None:

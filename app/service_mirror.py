@@ -135,16 +135,8 @@ def execute(context: ServiceContext, card: ServiceCard, action: ServiceAction) -
         context.progress(line)
 
     try:
-        run = context.backend.run(
-            name,
-            profile["source"]["address"],
-            spec["job"],
-            spec["args"],
-            deadline=context.ctx.deadline,
-            cancelled=context.ctx.cancelled,
-            grant=frozenset({request[0]}),
-            expected=frozenset({request}),
-            sequence=(request,),
+        run = context.run_job(
+            name, profile["source"]["address"], spec["job"], spec["args"], request
         )
         raw = run.reply(request)
         if run.exchanges == [(request, raw)] and rejected_before_execution(request, raw):
