@@ -18,6 +18,7 @@ from app.coding_authorization import derive_authorization_key
 from app.coding_db import CodingDatabase
 from app.demo_service_lights import DemoLights
 from app.demo_service_mirror import DemoMirror
+from app.demo_service_speaker import DemoSpeaker
 from app.history_files import valid_vin
 from app.protocol.contracts import OperationContext
 from app.protocol.stream import MAX_BODY, BoundedStream
@@ -82,6 +83,7 @@ class DemoVehicle:
                     raise ValueError("Invalid DEMO fault record")
         self._lights = None if self.captured else DemoLights()
         self._mirror = None if self.captured else DemoMirror()
+        self._speaker = None if self.captured else DemoSpeaker()
         self._lock = threading.Lock()
         self._peers: list[tuple[socket.socket, threading.Thread]] = []
         self._history: list[bytes] = []
@@ -178,6 +180,17 @@ class DemoVehicle:
                 request=request,
                 sessions=sessions,
                 reads=ecu["reads"],
+            )
+            if reply is not None:
+                return reply
+        if self._speaker is not None:
+            reply = self._speaker.reply(
+                address=address,
+                variant=ecu["name"],
+                job_hash=ecu.get("job_sha256", ""),
+                request=request,
+                reads=ecu["reads"],
+                sessions=sessions,
             )
             if reply is not None:
                 return reply

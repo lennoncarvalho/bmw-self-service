@@ -338,12 +338,19 @@ class ServiceProvider(Protocol):
 
 
 def _providers() -> dict[str, ServiceProvider]:
-    from app import service_lights, service_mirror, service_observations, service_wipers
+    from app import (
+        service_lights,
+        service_mirror,
+        service_observations,
+        service_speaker,
+        service_wipers,
+    )
 
     return {
         "readings": service_observations,
         "lighting": service_lights,
         "mirror": service_mirror,
+        "speaker": service_speaker,
         "wipers": service_wipers,
     }
 
@@ -407,7 +414,6 @@ class ServiceWorker(CarWorker):
         operation = conn.context(budget)
         backend = JobBackend(conn)
         result: ServiceListing | ServiceResult | None = None
-        lighting: dict[str, tuple[str, ServiceCard]] = {}
         observations: list[str] = []
 
         def publish(message: str) -> None:
@@ -431,16 +437,22 @@ class ServiceWorker(CarWorker):
             )
 
             def run(_services: UdsServices, _ctx: OperationContext) -> bytes:
-                nonlocal result, lighting
+                nonlocal result
                 context.identify_vehicle()
                 if self.listing is None:
                     providers = _providers()
-                    lighting_provider = providers.pop("lighting")
+                    optional_providers = {
+                        name: providers.pop(name) for name in ("lighting", "speaker")
+                    }
                     context.listing.cards.update(self._discover(context, providers))
-                    # Preserve the existing cards if the optional lighting probe times out.
+                    # Preserve the existing cards if an optional actuator probe times out.
                     result = context.listing
-                    if conn.alive_ok and context.component_controls:
-                        lighting = self._discover(context, {"lighting": lighting_provider})
+                    for name, provider in optional_providers.items():
+                        if not conn.alive_ok or not context.component_controls:
+                            break
+                        cards = self._discover(context, {name: provider})
+                        operation.remaining()
+                        result.cards.update(cards)
                 else:
                     result = self._execute(context, self.listing)
                 return b""
@@ -451,7 +463,9 @@ class ServiceWorker(CarWorker):
         except (OSError, ValueError, OperationCancelled):
             logger.warning("Service function operation interrupted", exc_info=True)
             if isinstance(result, ServiceListing):
-                result.notices.append("Lighting availability check was interrupted.")
+                result.notices.append(
+                    "Some optional function availability checks were interrupted."
+                )
                 return result
             if isinstance(result, ServiceResult) and result.state == "Partial":
                 return result
@@ -477,8 +491,6 @@ class ServiceWorker(CarWorker):
             backend.close()
         if result is None:
             raise RuntimeError("Service operation finished without a result")
-        if isinstance(result, ServiceListing):
-            result.cards.update(lighting)
         return result
 
     def _discover(

@@ -42,9 +42,9 @@ mirror dimming and actual wiper positions with vehicle observations.
 
 ### Future functions
 
-- [ ] Implement speaker tones through the existing owner and DEMO.
-  Check incompatible equipment, rejected
-  commands, timeouts, disconnects, stop/release and post-state.
+- [ ] Qualify a live speaker test. Resolve measured fitment for the exact
+  configuration and establish the controller's stop bound after disconnect.
+  Bundled DEMO already exercises the native start/stop sequence on virtual stereo.
 - [ ] Add display link and RGB patterns, HVAC blower/flap controls, washer pumps,
   door and tailgate contacts, parking distances and horn. Admit exterior mirror, seat, window and
   powered tailgate movement only with verified bounds on lost communication.
