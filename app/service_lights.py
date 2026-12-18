@@ -1,6 +1,5 @@
 """Bounded lamp tests on assigned outputs of the identified lighting ECU."""
 
-import hashlib
 import json
 import time
 from collections.abc import Callable
@@ -9,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from app.protocol.contracts import OperationCancelled, ProtocolFailure, WriteConditionsBlocked
-from app.resources import resource_path
+from app.resources import verified_asset_bytes
 from app.service_functions import (
     STAGE_CONFIRMATION_SECONDS,
     ServiceAction,
@@ -41,18 +40,8 @@ _KEEP_PARKED = "The transmission is in Park or neutral and the parking brake is 
 @lru_cache(maxsize=2)
 def light_profiles(root: Path | None = None) -> dict[str, Any]:
     """Load the reviewed lighting profiles; a build root precedes manifest publication."""
-    path = root / _ASSET if root is not None else resource_path(_ASSET)
-    with path.open("rb") as stream:
-        raw = stream.read(262145)
-    if len(raw) > 262144:
-        raise ValueError("Lighting definitions exceed their size limit")
     try:
-        if root is None:
-            manifest = json.loads(resource_path("runtime-assets.json").read_bytes())
-            record = manifest["files"][_ASSET]
-            if record["bytes"] != len(raw) or record["sha256"] != hashlib.sha256(raw).hexdigest():
-                raise ValueError("Lighting definitions do not match the runtime manifest")
-        data = json.loads(raw)
+        data = json.loads(verified_asset_bytes(_ASSET, 262144, root))
         if data["schema"] != 1 or not isinstance(data["variants"], dict):
             raise ValueError("Invalid lighting definitions")
         for spec in data["variants"].values():

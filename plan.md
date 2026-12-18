@@ -224,6 +224,11 @@ Ending the inspection or failing a stage stops the sequence. Check release of
 the active outputs and report uncertainty if release cannot be verified.
 Keep optical observations separate from ECU state.
 
+Bundled DEMO provides a three-second speaker tone simulation on the identified
+virtual stereo outputs. The virtual controller also stops the tone if the
+connection drops. Enable a physical speaker test only after proving installed
+output coverage and a controller-local stop bound for that exact configuration.
+
 Show categorized cards for supported functions on the connected vehicle. Each
 modal identifies the component, applicable preconditions, controls and results.
 Recheck the vehicle, ECU software and source contract before acting. Distinguish
@@ -231,7 +236,6 @@ the ECU's report from the owner's physical observation.
 
 ### Future Service Functions
 
-- Add a bounded speaker-tone test for verified audio configurations.
 - Add exterior-mirror fold or directional movement
   when entry, stop/release and post-state checks are established.
 - Plan seats, windows and the powered tailgate as stationary component tests

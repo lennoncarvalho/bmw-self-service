@@ -1,8 +1,8 @@
 {
   "files": {
     "assets/demo_vehicle.json": {
-      "bytes": 22531,
-      "sha256": "7916d65d2888347edffb9de644d8f16f8af083c9cdda0a588a521b1e14a3f032"
+      "bytes": 22553,
+      "sha256": "e91d79f95eb900ddfbf163b360afbbe834cb22e2c70191527d408ea806f7135f"
     },
     "coding_data/cbs_definitions.json": {
       "bytes": 66003,
@@ -63,6 +63,10 @@
     "coding_data/service_observations.json": {
       "bytes": 11402,
       "sha256": "e20878ba9aeb65d1010c2f9b28e71a435877937f87a0c3910c6961e53a45cff8"
+    },
+    "coding_data/service_speaker.json": {
+      "bytes": 5439,
+      "sha256": "510019b782f5c31321b835957a889219691cf43e9a8c9651f2175a9a8ab9510e"
     },
     "coding_data/service_wipers.json": {
       "bytes": 258791,

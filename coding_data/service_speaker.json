@@ -1,0 +1,208 @@
+{
+  "catalog_sha256": "247682de1535d6e6aeef7d641001a7bc253410f198f130111eb01785213ee28a",
+  "schema": 1,
+  "variants": {
+    "ENTRYNAV": {
+      "address": 99,
+      "frequency": 100,
+      "read": {
+        "args": "ARG;STATUS_LESEN_SYSTEMAUDIO",
+        "field": "STAT_AUDIO_SYSTEMO",
+        "job": "STATUS_LESEN",
+        "request": "22d002",
+        "size": 4
+      },
+      "seconds": 3,
+      "sha256": "8adf15810a89fcc46a0814b61e40d33d02bc9ddbc2a3641819557f0d208bae67",
+      "sources": {
+        "system": {
+          "activation": 0,
+          "address": 99,
+          "fixed_id": 20000131776117,
+          "group_function_id": 2000000634313,
+          "group_id": 1037603339,
+          "link_id": 2000000638325,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STATUS_LESEN",
+              "job_id": 20000131776176,
+              "params": [
+                "ARG",
+                "STATUS_LESEN_SYSTEMAUDIO"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000001168031,
+          "variant_id": 60552005899
+        },
+        "tone": {
+          "activation": 0,
+          "address": 99,
+          "fixed_id": 20000131776112,
+          "group_function_id": 2000000634313,
+          "group_id": 1037603339,
+          "link_id": 2000000638325,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN_ROUTINE",
+              "job_id": 20000131776067,
+              "params": [
+                "ARG",
+                "SINUSGENERATOR",
+                "STR",
+                "100",
+                "20",
+                "0"
+              ],
+              "phase": "Main",
+              "rank": 1
+            },
+            {
+              "job": "STEUERN_ROUTINE",
+              "job_id": 20000131776068,
+              "params": [
+                "ARG",
+                "SINUSGENERATOR",
+                "STPR"
+              ],
+              "phase": "Reset",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000001169523,
+          "variant_id": 60552005899
+        }
+      },
+      "start": {
+        "args": "ARG;SINUSGENERATOR;STR;100;20;0",
+        "job": "STEUERN_ROUTINE",
+        "reply": "7101a001",
+        "request": "3101a00100641400000000"
+      },
+      "stop": {
+        "args": "ARG;SINUSGENERATOR;STPR",
+        "job": "STEUERN_ROUTINE",
+        "reply": "7102a001",
+        "request": "3102a001"
+      },
+      "synthetic_only": true,
+      "systems": {
+        "00": {
+          "decoded": "STEREO",
+          "label": "Stereo",
+          "outputs": [
+            "Front left",
+            "Front right",
+            "Rear left",
+            "Rear right"
+          ]
+        }
+      }
+    },
+    "NBT": {
+      "address": 99,
+      "frequency": 100,
+      "read": {
+        "args": "ARG;STATUS_LESEN_SYSTEMAUDIO",
+        "field": "STAT_AUDIO_SYSTEMO",
+        "job": "STATUS_LESEN",
+        "request": "22d002",
+        "size": 4
+      },
+      "seconds": 3,
+      "sha256": "e94e3b4434c9f8563448ee0b89153ed62856cce3d72db61b18373b184f896415",
+      "sources": {
+        "system": {
+          "activation": 0,
+          "address": 99,
+          "fixed_id": 20000131690349,
+          "group_function_id": 2000000634313,
+          "group_id": 1037603339,
+          "link_id": 2000000637323,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STATUS_LESEN",
+              "job_id": 20000131690397,
+              "params": [
+                "ARG",
+                "STATUS_LESEN_SYSTEMAUDIO"
+              ],
+              "phase": "Main",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000001186175,
+          "variant_id": 46934988043
+        },
+        "tone": {
+          "activation": 0,
+          "address": 99,
+          "fixed_id": 20000131690918,
+          "group_function_id": 2000000634313,
+          "group_id": 1037603339,
+          "link_id": 2000000637323,
+          "ms": 0,
+          "phases": [
+            {
+              "job": "STEUERN_ROUTINE",
+              "job_id": 20000131691032,
+              "params": [
+                "ARG",
+                "SINUSGENERATOR",
+                "STR",
+                "100",
+                "40",
+                "0"
+              ],
+              "phase": "Main",
+              "rank": 1
+            },
+            {
+              "job": "STEUERN_ROUTINE",
+              "job_id": 20000131691033,
+              "params": [
+                "ARG",
+                "SINUSGENERATOR",
+                "STPR"
+              ],
+              "phase": "Reset",
+              "rank": 1
+            }
+          ],
+          "structure_id": 2000001165871,
+          "variant_id": 46934988043
+        }
+      },
+      "start": {
+        "args": "ARG;SINUSGENERATOR;STR;100;40;0",
+        "job": "STEUERN_ROUTINE",
+        "reply": "7101a001",
+        "request": "3101a00100642800000000"
+      },
+      "stop": {
+        "args": "ARG;SINUSGENERATOR;STPR",
+        "job": "STEUERN_ROUTINE",
+        "reply": "7102a001",
+        "request": "3102a001"
+      },
+      "synthetic_only": true,
+      "systems": {
+        "00": {
+          "decoded": "STEREO",
+          "label": "Stereo",
+          "outputs": [
+            "Front left",
+            "Front right",
+            "Rear left",
+            "Rear right"
+          ]
+        }
+      }
+    }
+  }
+}

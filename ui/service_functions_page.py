@@ -170,7 +170,7 @@ class ServiceDialog(CockpitDialog):
     def _end(self) -> None:
         self.end_button.setEnabled(False)
         self.confirm_stage("")
-        self.progress.setText("Ending test and checking lamp control…")
+        self.progress.setText("Stopping the test and checking the result…")
         self.end_requested.emit()
 
     @Slot(int)
