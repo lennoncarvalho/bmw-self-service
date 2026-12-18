@@ -190,6 +190,7 @@ class DemoVehicle:
                 job_hash=ecu.get("job_sha256", ""),
                 request=request,
                 reads=ecu["reads"],
+                sessions=sessions,
             )
             if reply is not None:
                 return reply

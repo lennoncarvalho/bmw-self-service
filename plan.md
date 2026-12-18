@@ -225,9 +225,10 @@ the active outputs and report uncertainty if release cannot be verified.
 Keep optical observations separate from ECU state.
 
 Bundled DEMO provides a three-second speaker tone simulation on the identified
-virtual stereo outputs. The virtual controller also stops the tone if the
-connection drops. Enable a physical speaker test only after proving installed
-output coverage and a controller-local stop bound for that exact configuration.
+virtual stereo outputs. If the connection drops during playback, the virtual
+controller stops the tone when its original timer expires. Enable a physical
+speaker test only after proving installed output coverage and a controller-local
+stop bound for that exact configuration.
 
 Show categorized cards for supported functions on the connected vehicle. Each
 modal identifies the component, applicable preconditions, controls and results.
