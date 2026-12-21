@@ -246,6 +246,14 @@ class CbsPanel(QWidget):
                 row.addWidget(caption(warnings, "notice"))
             row.addStretch()
             if item.get("resettable"):
+                if item["item"] in (0x02, 0x06):
+                    row.addWidget(
+                        caption(
+                            "Secure the vehicle against rolling. "
+                            "Release the parking brake before resetting.",
+                            "notice",
+                        )
+                    )
                 button = DangerButton("Reset…")
                 button.setEnabled(resets_allowed and not self._busy)
                 button.setToolTip(note if not resets_allowed else "Reset this service item")
